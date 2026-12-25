@@ -1,4 +1,4 @@
 "NSLocationWhenInUseUsageDescription" = "Serve a mostrare dove sei alle persone che scegli tu.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Serve ad aggiornare la tua posizione anche quando Porchlight è chiusa. La vedono solo le persone che scegli tu.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Serve ad aggiornare la tua posizione anche quando Lanternkin è chiusa. La vedono solo le persone che scegli tu.";
 "NSCameraUsageDescription" = "Serve a inquadrare il codice dell'altra persona.";
-"NSFaceIDUsageDescription" = "Serve ad aprire Porchlight solo a te, se accendi il blocco.";
+"NSFaceIDUsageDescription" = "Serve ad aprire Lanternkin solo a te, se accendi il blocco.";

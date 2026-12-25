@@ -265,8 +265,8 @@ private struct PersonLine: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(row.name).font(theme.isEye ? theme.title(20, relativeTo: .title3) : .body.weight(.semibold))
                     Text(row.needsUpdate ? say(
-                        "Aggiorna Porchlight per vedere dov'è",
-                        "Update Porchlight to see where they are"
+                        "Aggiorna Lanternkin per vedere dov'è",
+                        "Update Lanternkin to see where they are"
                     ) : row.status.title).font(.subheadline).foregroundStyle(theme.soft)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -324,8 +324,8 @@ private struct PersonPanel: View {
                     if canBeAsked { AskNote(row: row).id(Self.note) }
                     if row.needsUpdate {
                         Text(say(
-                            "Il telefono di \(row.name) usa una versione più recente. Aggiorna Porchlight per vedere dov'è.",
-                            "\(row.name)'s phone uses a newer version. Update Porchlight to see where they are."
+                            "Il telefono di \(row.name) usa una versione più recente. Aggiorna Lanternkin per vedere dov'è.",
+                            "\(row.name)'s phone uses a newer version. Update Lanternkin to see where they are."
                         ))
                             .padding(.top, 14)
                     } else if row.presence == .notAgreed {

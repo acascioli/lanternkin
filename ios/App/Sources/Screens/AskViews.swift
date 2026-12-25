@@ -9,12 +9,12 @@ extension Asking {
         case .ready, .travelling: nil
         case .waiting(let since): say("Posizione chiesta \(words.at(since)).", "Location asked \(words.at(since)).")
         case .unanswered(let since): say(
-            "Chiesta \(words.at(since)), nessuna risposta. iOS può ritardarla, o Porchlight è stata chiusa su quel telefono.",
-            "Asked \(words.at(since)), no answer. iOS can delay it, or Porchlight was closed on that phone."
+            "Chiesta \(words.at(since)), nessuna risposta. iOS può ritardarla, o Lanternkin è stata chiusa su quel telefono.",
+            "Asked \(words.at(since)), no answer. iOS can delay it, or Lanternkin was closed on that phone."
         )
         case .alerted(let at): say(
-            "Avviso mandato \(words.at(at)). La posizione si aggiorna quando \(name) apre Porchlight.",
-            "Alert sent \(words.at(at)). The location updates when \(name) opens Porchlight."
+            "Avviso mandato \(words.at(at)). La posizione si aggiorna quando \(name) apre Lanternkin.",
+            "Alert sent \(words.at(at)). The location updates when \(name) opens Lanternkin."
         )
         case .answered(let until): say(
             "Ha già risposto da poco. Potrai chiedere di nuovo \(words.at(until)).",
@@ -24,8 +24,8 @@ extension Asking {
         let trouble: String? = switch problem {
         case nil: nil
         case .unavailable: say(
-            "Non si può chiedere a questo telefono. Forse ha una versione precedente di Porchlight.",
-            "This phone cannot be asked. It may have an older version of Porchlight."
+            "Non si può chiedere a questo telefono. Forse ha una versione precedente di Lanternkin.",
+            "This phone cannot be asked. It may have an older version of Lanternkin."
         )
         case .alertsOff: say(
             "Non si può mandare un avviso a questo telefono. Forse gli avvisi sono spenti.",

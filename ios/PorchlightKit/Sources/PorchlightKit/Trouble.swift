@@ -60,12 +60,12 @@ public enum Trouble: Hashable, Sendable {
     public func title(_ language: Language) -> String {
         switch self {
         case .notRegistered: language("Il server non riconosce più questo telefono.", "The server no longer recognises this phone.")
-        case .storage: language("Porchlight non riesce a leggere i suoi dati.", "Porchlight cannot read its data.")
+        case .storage: language("Lanternkin non riesce a leggere i suoi dati.", "Lanternkin cannot read its data.")
         case .goodbyePending: language(
             "Il server non sa ancora che hai smesso di condividere.",
             "The server does not know yet that you stopped sharing."
         )
-        case .noLocation: language("Porchlight non può leggere la posizione.", "Porchlight cannot read your location.")
+        case .noLocation: language("Lanternkin non può leggere la posizione.", "Lanternkin cannot read your location.")
         case .onlyWhileUsing: language(
             "La posizione è permessa solo mentre usi l'app.",
             "Location is allowed only while you use the app."
@@ -74,8 +74,8 @@ public enum Trouble: Hashable, Sendable {
         case .backgroundRefreshOff: language("Aggiornamento app in background è spento.", "Background App Refresh is off.")
         case .serverUnreachable: language("Il server non risponde.", "The server is not answering.")
         case .mustUpdate: language(
-            "Qualcuno usa una versione più recente di Porchlight.",
-            "Somebody is using a newer version of Porchlight."
+            "Qualcuno usa una versione più recente di Lanternkin.",
+            "Somebody is using a newer version of Lanternkin."
         )
         case .expiring(let days):
             switch days {
@@ -100,8 +100,8 @@ public enum Trouble: Hashable, Sendable {
             "Unlock the phone and open the app again. If that is not enough, free up some space."
         )
         case .goodbyePending: language(
-            "Chi hai tolto può ancora vedere l'ultima posizione inviata. Porchlight riprova da solo.",
-            "Whoever you removed can still see the last location you sent. Porchlight keeps trying on its own."
+            "Chi hai tolto può ancora vedere l'ultima posizione inviata. Lanternkin riprova da solo.",
+            "Whoever you removed can still see the last location you sent. Lanternkin keeps trying on its own."
         )
         case .noLocation: language(
             "Così non vedi gli altri e loro non vedono te. Scegli \"Sempre\".",
@@ -120,13 +120,13 @@ public enum Trouble: Hashable, Sendable {
             "When the app is closed, the others may see you where you no longer are."
         )
         case .serverUnreachable: language(
-            "Può dipendere dalla tua connessione. Porchlight riprova da solo.",
-            "It may be your connection. Porchlight keeps trying on its own."
+            "Può dipendere dalla tua connessione. Lanternkin riprova da solo.",
+            "It may be your connection. Lanternkin keeps trying on its own."
         )
         case .mustUpdate: language("Aggiorna l'app per vedere la sua posizione.", "Update the app to see their location.")
         case .expiring: language(
-            "Installa quella nuova da TestFlight: dopo la scadenza Porchlight non si apre e gli altri non ti vedono.",
-            "Install the new one from TestFlight: after that day Porchlight does not open and the others cannot see you."
+            "Installa quella nuova da TestFlight: dopo la scadenza Lanternkin non si apre e gli altri non ti vedono.",
+            "Install the new one from TestFlight: after that day Lanternkin does not open and the others cannot see you."
         )
         }
     }

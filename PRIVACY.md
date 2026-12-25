@@ -1,12 +1,12 @@
 # Privacy
 
-What Porchlight and its server do with data. The app shows the same text (`ios/App/Sources/Screens/PrivacyView.swift`): change them together.
+What Lanternkin and its server do with data. The app shows the same text (`ios/App/Sources/Screens/PrivacyView.swift`): change them together.
 
 This is a template for whoever runs a server, who is responsible for the data on it. The parts in square brackets are theirs to complete. The text describes facts and is not legal advice.
 
 ## English
 
-**Porchlight shows where you are only to the people you choose.**
+**Lanternkin shows where you are only to the people you choose.**
 
 **Who is responsible.** Whoever runs the server your phone is connected to: [name or description], who can be reached at [contact]. If you do not know who that is, ask the person who showed you the first code.
 
@@ -28,7 +28,7 @@ This is a template for whoever runs a server, who is responsible for the data on
 
 ## Italiano
 
-**Porchlight mostra dove sei solo alle persone che scegli tu.**
+**Lanternkin mostra dove sei solo alle persone che scegli tu.**
 
 **Chi risponde dei dati.** Chi gestisce il server a cui è collegato il tuo telefono: [nome o descrizione], che puoi contattare a [contatto]. Se non sai chi è, chiedilo a chi ti ha mostrato il primo codice.
 

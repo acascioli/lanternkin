@@ -1,5 +1,5 @@
 [Unit]
-Description=Porchlight monthly map update
+Description=Lanternkin monthly map update
 
 [Timer]
 OnCalendar=*-*-05 02:00

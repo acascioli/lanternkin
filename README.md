@@ -1,4 +1,4 @@
-# Porchlight
+# Lanternkin
 
 See where your family is, with locations encrypted from phone to phone, on a server you run yourself.
 
@@ -26,9 +26,9 @@ Early, and used by one family. Expect rough edges.
 | Android app | Not there yet: only the message format, in `android/` |
 | Maps | Italy in detail, the rest of the world coarsely. Other countries need [a few changes](maps/README.md#another-country) |
 
-**Nobody independent has reviewed the security of Porchlight.** The design uses libsodium and is described in [`protocol/`](protocol/README.md), its limits in [SECURITY.md](SECURITY.md). Please read them before you rely on it.
+**Nobody independent has reviewed the security of Lanternkin.** The design uses libsodium and is described in [`protocol/`](protocol/README.md), its limits in [SECURITY.md](SECURITY.md). Please read them before you rely on it.
 
-There is no public app or public server. To use Porchlight you build the app with your own Apple developer account and run your own server.
+There is no public app or public server. To use Lanternkin you build the app with your own Apple developer account and run your own server.
 
 ## Get started
 
@@ -51,6 +51,8 @@ To look around without an iPhone, [run it all on a Mac](ios/README.md#try-it-on-
 | `figures/` | The program that draws the characters |
 | `tools/` | A local server, a made-up phone, a smoke test, the first code, backups on a Mac |
 
+The app was called Porchlight until version 0.7. The old name remains where nobody reads it: identifiers, modules, folders on the server and the beginning of the QR codes. Changing those would break the phones and servers already in use.
+
 ## Tests
 
 ```bash
@@ -69,6 +71,6 @@ Issues and pull requests are welcome. Please keep to what the project promises: 
 
 ## License
 
-Copyright 2026 acascioli. [Apache License 2.0](LICENSE). It covers the code, not the name Porchlight or the app icon: if you distribute your own version, give it another name and icon.
+Copyright 2026 acascioli. [Apache License 2.0](LICENSE). It covers the code, not the name Lanternkin or the app icon: if you distribute your own version, give it another name and icon.
 
 The work of others and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

@@ -165,7 +165,7 @@ public struct PersonStatus: Equatable, Sendable {
         case .blocked(let since):
             title = language("Posizione spenta", "Location off")
             time = words.from(since)
-            sentence = language("Il suo telefono non dà la posizione a Porchlight ", "Their phone has not given its location to Porchlight ")
+            sentence = language("Il suo telefono non dà la posizione a Lanternkin ", "Their phone has not given its location to Lanternkin ")
                 + words.from(since)
         }
         self.facts = facts

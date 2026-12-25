@@ -20,8 +20,8 @@ struct ScanView: View {
                 ProblemCard(text: problem.explanation) { self.problem = nil }
             } else if access == .denied || access == .restricted {
                 Text(say(
-                    "Porchlight non può usare la fotocamera. Il permesso si cambia in Impostazioni.",
-                    "Porchlight cannot use the camera. You can change this in Settings."
+                    "Lanternkin non può usare la fotocamera. Il permesso si cambia in Impostazioni.",
+                    "Lanternkin cannot use the camera. You can change this in Settings."
                 ))
                 Button(say("Apri Impostazioni", "Open Settings")) { openSettings() }.buttonStyle(.big())
             } else {

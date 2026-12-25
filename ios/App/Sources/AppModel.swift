@@ -20,7 +20,7 @@ struct PersonRow: Identifiable, Equatable {
     var name: String { person.card.name }
 }
 
-/// Whether iOS lets Porchlight show notifications.
+/// Whether iOS lets Lanternkin show notifications.
 enum NotificationAccess { case notAsked, allowed, refused }
 
 /// Where the removal of this phone from the server has got to.
@@ -194,7 +194,7 @@ final class AppModel {
         return level < 0 ? nil : UInt8((level * 100).rounded())
     }
 
-    /// Versions installed by Xcode carry a profile. Porchlight is not on the App Store:
+    /// Versions installed by Xcode carry a profile. Lanternkin is not on the App Store:
     /// without a profile it can only come from TestFlight, where versions expire.
     private static var isTestFlight: Bool {
         #if targetEnvironment(simulator)
@@ -530,7 +530,7 @@ final class AppModel {
             guard notifications == .allowed else { return }
             let content = UNMutableNotificationContent()
             let from = Wording().from(since)
-            content.title = say("Porchlight non raggiunge il server", "Porchlight cannot reach the server")
+            content.title = say("Lanternkin non raggiunge il server", "Lanternkin cannot reach the server")
             content.body = say(
                 "Non risponde \(from). Gli altri vedono la tua ultima posizione.",
                 "No answer \(from). The others see your last location."
@@ -675,8 +675,8 @@ final class AppModel {
         let content = UNMutableNotificationContent()
         content.title = say("La pausa è finita", "The pause is over")
         content.body = say(
-            "Gli altri ti vedranno di nuovo appena ti sposti o apri Porchlight.",
-            "The others will see you again as soon as you move or open Porchlight."
+            "Gli altri ti vedranno di nuovo appena ti sposti o apri Lanternkin.",
+            "The others will see you again as soon as you move or open Lanternkin."
         )
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, end.timeIntervalSinceNow), repeats: false)
         try? await center.add(UNNotificationRequest(identifier: "pause", content: content, trigger: trigger))

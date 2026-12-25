@@ -1,6 +1,6 @@
 # Security
 
-Porchlight has had no independent security review.
+Lanternkin has had no independent security review.
 
 ## Report a problem
 
@@ -24,6 +24,6 @@ Please do not open a public issue. Use "Report a vulnerability" in the Security 
 - **Who joins the server.** Every registered phone can invite others without asking its owner. They see nobody until somebody pairs with them.
 - **The maps from strangers.** The map server asks for no password. Whoever knows its address can download from it.
 - **An unlocked phone**, or one controlled by somebody else. The optional lock covers the screen only.
-- **Coercion.** Porchlight is for adults who agree to share. It cannot tell whether somebody was forced to.
+- **Coercion.** Lanternkin is for adults who agree to share. It cannot tell whether somebody was forced to.
 
 The details are in [`protocol/README.md`](protocol/README.md).

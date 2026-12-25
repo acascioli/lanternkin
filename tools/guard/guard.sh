@@ -12,7 +12,7 @@ pattern='^backup-[0-9]{8}T[0-9]{6}Z\.db$'
 remote=/var/lib/porchlight/backups
 
 say() {
-	osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Porchlight"' -e 'end run' "$1"
+	osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Lanternkin"' -e 'end run' "$1"
 }
 # The same trouble with the copies is told once a day. What could not be shown is told again.
 trouble() {

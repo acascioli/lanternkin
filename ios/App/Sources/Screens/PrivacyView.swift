@@ -8,8 +8,8 @@ struct PrivacyView: View {
     var body: some View {
         Page(title: say("Informativa", "Privacy"), backLabel: say("Torna alle impostazioni", "Back to the settings")) {
             Text(say(
-                "Porchlight mostra dove sei solo alle persone che scegli tu.",
-                "Porchlight shows where you are only to the people you choose."
+                "Lanternkin mostra dove sei solo alle persone che scegli tu.",
+                "Lanternkin shows where you are only to the people you choose."
             ))
                 .fontWeight(.semibold)
             ForEach(Self.parts, id: \.title) { part in

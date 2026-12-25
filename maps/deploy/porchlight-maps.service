@@ -1,7 +1,7 @@
 # Serves map tiles to Caddy. It knows nothing about phones, and logs nothing:
 # the tiles somebody asks for say where they are looking.
 [Unit]
-Description=Porchlight map tiles
+Description=Lanternkin map tiles
 After=network.target
 ConditionPathExists=/var/lib/porchlight-maps/italy.pmtiles
 

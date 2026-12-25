@@ -1,5 +1,5 @@
 [Unit]
-Description=Porchlight server
+Description=Lanternkin server
 After=network.target
 
 [Service]

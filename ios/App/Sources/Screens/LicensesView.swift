@@ -8,8 +8,8 @@ struct LicensesView: View {
     var body: some View {
         Page(title: say("Licenze", "Licenses"), backLabel: say("Torna alle impostazioni", "Back to the settings")) {
             Text(say(
-                "Porchlight è un programma libero, con licenza Apache 2.0. Contiene il lavoro di altri, con queste licenze.",
-                "Porchlight is free software under the Apache License 2.0. It contains the work of others, under these licenses."
+                "Lanternkin è un programma libero, con licenza Apache 2.0. Contiene il lavoro di altri, con queste licenze.",
+                "Lanternkin is free software under the Apache License 2.0. It contains the work of others, under these licenses."
             ))
             LazyVStack(alignment: .leading, spacing: 28) {
                 ForEach(parts.indices, id: \.self) { index in

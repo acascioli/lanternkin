@@ -126,7 +126,7 @@ func TestATokenBelongsToThePhoneThatSentItLast(t *testing.T) {
 	a, old := f.pair()
 	token := random(32)
 	f.ok(f.SetWake(old, token, true))
-	again := f.device() // the same iPhone, with Porchlight installed again
+	again := f.device() // the same iPhone, with Lanternkin installed again
 	f.share(a, again)
 	f.ok(f.SetWake(again, token, true))
 	_, err := f.Reserve(a, old, Wake)

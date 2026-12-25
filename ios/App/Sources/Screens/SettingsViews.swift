@@ -26,7 +26,7 @@ struct SettingsView: View {
                     say("Aspetto", "Appearance"),
                     themes.isEye ? say("Il tema Occhio è sempre scuro.", "The Eye theme is always dark.")
                         : themes.appearance == .system ? say("Segue l'aspetto dell'iPhone.", "Follows the appearance of the iPhone.")
-                        : say("Solo per Porchlight.", "Only for Porchlight."),
+                        : say("Solo per Lanternkin.", "Only for Lanternkin."),
                     $themes.appearance, [(.system, say("Sistema", "System")), (.light, say("Chiaro", "Light")), (.dark, say("Scuro", "Dark"))]
                 )
                 .disabled(themes.isEye)
@@ -65,7 +65,7 @@ struct SettingsView: View {
                     choice(
                         say("Navigatore", "Navigation app"),
                         navigator.wrappedValue == nil
-                            ? say("Porchlight ti chiede quale app usare ogni volta che tocchi Indicazioni.", "Porchlight asks which app to use each time you tap Directions.")
+                            ? say("Lanternkin ti chiede quale app usare ogni volta che tocchi Indicazioni.", "Lanternkin asks which app to use each time you tap Directions.")
                             : say("Si apre quando tocchi Indicazioni.", "Opens when you tap Directions."),
                         navigator, [(nil, say("Chiedi ogni volta", "Ask every time"))] + navigators.map { ($0, $0.title) }
                     )
@@ -74,11 +74,11 @@ struct SettingsView: View {
                 choice(
                     say("Lingua", "Language"),
                     languages.choice == .automatic ? say("Segue la lingua dell'iPhone.", "Follows the language of the iPhone.")
-                        : say("Solo per Porchlight.", "Only for Porchlight."),
+                        : say("Solo per Lanternkin.", "Only for Lanternkin."),
                     $languages.choice, [(.automatic, say("Automatica", "Automatic")), (.italian, "Italiano"), (.english, "English")]
                 )
                 divider
-                toggle(say("Blocca Porchlight", "Lock Porchlight"), lockDetail, isLocking)
+                toggle(say("Blocca Lanternkin", "Lock Lanternkin"), lockDetail, isLocking)
                 divider
                 Button(action: changeNotifications) { row(say("Avvisi", "Notifications"), model.notifications.text) }
                 divider
@@ -114,8 +114,8 @@ struct SettingsView: View {
             Button(say("Annulla", "Cancel"), role: .cancel) {}
         } message: {
             Text(say(
-                "Nessuno ti vedrà più e tu non vedrai più nessuno. Porchlight si svuota e le tue posizioni vengono tolte dal server. Per ricominciare serve di nuovo un codice, di persona.",
-                "Nobody will see you any more and you will see nobody. Porchlight is emptied and your locations are removed from the server. To start again you need a code once more, in person."
+                "Nessuno ti vedrà più e tu non vedrai più nessuno. Lanternkin si svuota e le tue posizioni vengono tolte dal server. Per ricominciare serve di nuovo un codice, di persona.",
+                "Nobody will see you any more and you will see nobody. Lanternkin is emptied and your locations are removed from the server. To start again you need a code once more, in person."
             ))
         }
         .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .myCode, name: model.myName).themed() }

@@ -27,7 +27,7 @@ extension Navigator {
         }
         // Never in the browser: the place would reach a site.
         if link.scheme == "https" { return await UIApplication.shared.open(link, options: [.universalLinksOnly: true]) }
-        // The app is there. A no is an answer to iOS, which asks before leaving Porchlight the first time.
+        // The app is there. A no is an answer to iOS, which asks before leaving Lanternkin the first time.
         _ = await UIApplication.shared.open(link)
         return true
     }

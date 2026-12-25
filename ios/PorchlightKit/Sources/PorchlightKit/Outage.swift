@@ -70,7 +70,7 @@ public final class OutageWatch: Sendable {
     }
 }
 
-/// When Porchlight asks again for Face ID. Times are of a clock that never goes back.
+/// When Lanternkin asks again for Face ID. Times are of a clock that never goes back.
 public enum LockRule {
     static let grace: TimeInterval = 60
 

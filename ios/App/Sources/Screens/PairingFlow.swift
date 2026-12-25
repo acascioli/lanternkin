@@ -145,8 +145,8 @@ private struct MyCodeView: View {
 
     private var intro: String {
         theirName == nil ? say(
-            "Aprite Porchlight su tutti e due i telefoni, uno accanto all'altro.",
-            "Open Porchlight on both phones, side by side."
+            "Aprite Lanternkin su tutti e due i telefoni, uno accanto all'altro.",
+            "Open Lanternkin on both phones, side by side."
         )
             : say(
                 "Sull'altro telefono: Impostazioni, Aggiungi una persona, Inquadra l'altro codice.",
@@ -367,10 +367,10 @@ struct ProblemCard: View {
 extension PairingProblem {
     @MainActor var explanation: String {
         switch self {
-        case .code(.notPorchlight): say("Questo non è un codice di Porchlight.", "This is not a Porchlight code.")
+        case .code(.notPorchlight): say("Questo non è un codice di Lanternkin.", "This is not a Lanternkin code.")
         case .code(.newerVersion): say(
-            "Questo codice viene da una versione più recente. Aggiorna Porchlight e riprova.",
-            "This code comes from a newer version. Update Porchlight and try again."
+            "Questo codice viene da una versione più recente. Aggiorna Lanternkin e riprova.",
+            "This code comes from a newer version. Update Lanternkin and try again."
         )
         case .code(.damaged): say(
             "Il codice non si legge bene. Riprova più da vicino, o fai creare un codice nuovo.",
@@ -397,8 +397,8 @@ extension PairingProblem {
             "The code has expired or has already been used. Have a new one made on the other phone."
         )
         case .keyChanged(let name): say(
-            "Il codice dice di essere il telefono di \(name), ma la chiave è diversa. Non condividere: chiedi a \(name) di reinstallare Porchlight e riprovate di persona.",
-            "The code says it is \(name)'s phone, but the key is different. Do not share: ask \(name) to reinstall Porchlight and try again in person."
+            "Il codice dice di essere il telefono di \(name), ma la chiave è diversa. Non condividere: chiedi a \(name) di reinstallare Lanternkin e riprovate di persona.",
+            "The code says it is \(name)'s phone, but the key is different. Do not share: ask \(name) to reinstall Lanternkin and try again in person."
         )
         case .unknownPhone: say(
             "L'altro telefono non è più registrato. Deve inquadrare un invito e poi mostrarti un codice nuovo.",
@@ -417,8 +417,8 @@ extension PairingProblem {
             "The server had a problem. Try again in a few minutes."
         )
         case .storage: say(
-            "Porchlight non riesce a salvare i dati. Libera un po' di spazio e riprova.",
-            "Porchlight cannot save its data. Free up some space and try again."
+            "Lanternkin non riesce a salvare i dati. Libera un po' di spazio e riprova.",
+            "Lanternkin cannot save its data. Free up some space and try again."
         )
         }
     }

@@ -35,8 +35,8 @@ private struct NameStep: View {
             deletion
             if model.startsOver {
                 Text(say(
-                    "Per il server questo è un telefono nuovo: succede quando si reinstalla Porchlight o si cambia iPhone. Le persone di prima vanno aggiunte di nuovo, con il codice.",
-                    "For the server this is a new phone: it happens after reinstalling Porchlight or changing iPhone. The people you had must be added again, with the code."
+                    "Per il server questo è un telefono nuovo: succede quando si reinstalla Lanternkin o si cambia iPhone. Le persone di prima vanno aggiunte di nuovo, con il codice.",
+                    "For the server this is a new phone: it happens after reinstalling Lanternkin or changing iPhone. The people you had must be added again, with the code."
                 ))
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,8 +72,8 @@ private struct NameStep: View {
         case .travelling: note(say("Cancello il telefono di prima dal server…", "Deleting the previous phone from the server…"))
         case .done: note(say("Il server ha cancellato il telefono di prima e le sue posizioni.", "The server has deleted the previous phone and its locations."))
         case .waiting: ProblemCard(text: say(
-            "Il server non risponde: conserva ancora l'ultima posizione inviata da questo telefono, e chi ti vedeva può vederla. Porchlight riprova da sola: non eliminare l'app finché questo messaggio non sparisce.",
-            "The server is not answering: it still has the last location sent by this phone, and whoever could see you can still see it. Porchlight keeps trying on its own: do not delete the app until this message goes away."
+            "Il server non risponde: conserva ancora l'ultima posizione inviata da questo telefono, e chi ti vedeva può vederla. Lanternkin riprova da sola: non eliminare l'app finché questo messaggio non sparisce.",
+            "The server is not answering: it still has the last location sent by this phone, and whoever could see you can still see it. Lanternkin keeps trying on its own: do not delete the app until this message goes away."
         )) { model.tryAgainNow() }
         }
     }
@@ -103,8 +103,8 @@ private struct PermissionStep: View {
             switch model.permissions.location {
             case .always:
                 Text(say(
-                    "Tutto pronto: Porchlight può aggiornare la tua posizione anche quando è chiusa.",
-                    "All set: Porchlight can update your location even when it is closed."
+                    "Tutto pronto: Lanternkin può aggiornare la tua posizione anche quando è chiusa.",
+                    "All set: Lanternkin can update your location even when it is closed."
                 ))
             case .never:
                 Text(markdown: say(
@@ -114,11 +114,11 @@ private struct PermissionStep: View {
             default:
                 Text(markdown: say(
                     """
-                    Porchlight aggiorna la tua posizione anche quando è chiusa. iPhone te lo chiederà due volte: \
+                    Lanternkin aggiorna la tua posizione anche quando è chiusa. iPhone te lo chiederà due volte: \
                     scegli prima **Consenti quando utilizzi l'app**, poi **Passa a Consenti sempre**.
                     """,
                     """
-                    Porchlight updates your location even when it is closed. iPhone will ask you twice: \
+                    Lanternkin updates your location even when it is closed. iPhone will ask you twice: \
                     first choose **Allow While Using App**, then **Change to Always Allow**.
                     """
                 ))
@@ -170,8 +170,8 @@ private struct FirstCodeStep: View {
     var body: some View {
         Page(title: say("Inquadra il primo codice", "Scan the first code")) {
             Text(say(
-                "Trova una persona che usa già Porchlight. Sul suo telefono: Impostazioni, Aggiungi una persona.",
-                "Find somebody who already uses Porchlight. On their phone: Settings, Add a person."
+                "Trova una persona che usa già Lanternkin. Sul suo telefono: Impostazioni, Aggiungi una persona.",
+                "Find somebody who already uses Lanternkin. On their phone: Settings, Add a person."
             ))
             Text(say(
                 "Se sei la prima persona, il codice te lo dà chi gestisce il server.",

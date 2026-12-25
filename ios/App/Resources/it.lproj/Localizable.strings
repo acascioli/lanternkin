@@ -1,3 +1,3 @@
 /* Shown by iOS when somebody asks for an alert. The server sends only the names of these texts. */
 "ask.title" = "Qualcuno ti chiede dove sei";
-"ask.body" = "Apri Porchlight per aggiornare la tua posizione.";
+"ask.body" = "Apri Lanternkin per aggiornare la tua posizione.";

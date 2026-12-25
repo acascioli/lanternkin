@@ -175,8 +175,8 @@ private struct HiddenStatus: View {
             Label { Text(say("Avviso il server…", "Telling the server…")) } icon: { ProgressView() }.foregroundStyle(theme.soft)
         } else {
             ProblemCard(text: say(
-                "Il server non lo sa ancora: gli altri possono vedere l'ultima posizione inviata. Porchlight riprova da solo.",
-                "The server does not know yet: the others can see the last location you sent. Porchlight keeps trying on its own."
+                "Il server non lo sa ancora: gli altri possono vedere l'ultima posizione inviata. Lanternkin riprova da solo.",
+                "The server does not know yet: the others can see the last location you sent. Lanternkin keeps trying on its own."
             )) {
                 model.tryAgainNow()
             }

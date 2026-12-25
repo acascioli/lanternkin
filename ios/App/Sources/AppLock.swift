@@ -165,7 +165,7 @@ struct LockCover: View {
                 .padding(30)
                 .background(theme.halo.opacity(0.3), in: .circle)
                 .accessibilityHidden(true)
-            Text(lock.isLocked ? say("Porchlight è bloccata", "Porchlight is locked") : "Porchlight")
+            Text(lock.isLocked ? say("Lanternkin è bloccata", "Lanternkin is locked") : "Lanternkin")
                 .font(theme.title(28, relativeTo: .title))
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)

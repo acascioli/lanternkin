@@ -26,8 +26,8 @@ struct FigureView: View {
                 ForEach(Figure.allCases, id: \.self) { option($0, $0.title) }
             }
             Text(say(
-                "Chi usa una versione precedente di Porchlight continua a vedere la tua iniziale.",
-                "Whoever uses an earlier version of Porchlight still sees your initial."
+                "Chi usa una versione precedente di Lanternkin continua a vedere la tua iniziale.",
+                "Whoever uses an earlier version of Lanternkin still sees your initial."
             ))
                 .font(.footnote)
                 .foregroundStyle(theme.soft)

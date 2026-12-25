@@ -35,7 +35,7 @@ private struct LockedView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Page(title: say("Porchlight non riesce a leggere i suoi dati", "Porchlight cannot read its data"), back: nil) {
+        Page(title: say("Lanternkin non riesce a leggere i suoi dati", "Lanternkin cannot read its data"), back: nil) {
             Text(say(
                 "Finché non ci riesce non invia la tua posizione. Riavvia il telefono, sbloccalo e riapri l'app.",
                 "Until it can, it does not send your location. Restart the phone, unlock it and open the app again."
