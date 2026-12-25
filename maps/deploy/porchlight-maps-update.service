@@ -1,0 +1,24 @@
+[Unit]
+Description=Porchlight map update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/porchlight-maps/update-maps.sh
+# Only after a success. The server keeps the old file open until it restarts.
+ExecStartPost=+/usr/bin/systemctl restart porchlight-maps.service
+TimeoutStartSec=6h
+User=porchlight-maps
+Group=porchlight-maps
+StateDirectory=porchlight-maps
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=2G
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes

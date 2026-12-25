@@ -1,0 +1,238 @@
+{
+ "valid": [
+  {
+   "name": "first phone",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "first",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+   }
+  },
+  {
+   "name": "first phone, port",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org%3A8443&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "fields": {
+    "server": "https://example.org:8443",
+    "kind": "first",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+   }
+  },
+  {
+   "name": "person",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "person",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "platform": "ios",
+    "person": "Anna",
+    "id": "101112131415161718191a1b1c1d1e1f",
+    "key": "fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3"
+   }
+  },
+  {
+   "name": "person without invite",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=android&n=Anna",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "person",
+    "platform": "android",
+    "person": "Anna",
+    "id": "101112131415161718191a1b1c1d1e1f",
+    "key": "fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3"
+   }
+  },
+  {
+   "name": "accents, plus, ampersand",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Zo%C3%AB%20%2B%20Nicol%C3%B2%20%26%20C.",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "person",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "platform": "ios",
+    "person": "Zoë + Nicolò & C.",
+    "id": "101112131415161718191a1b1c1d1e1f",
+    "key": "fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3"
+   }
+  },
+  {
+   "name": "emoji",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Pap%C3%A0%20%F0%9F%91%A8%E2%80%8D%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "person",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "platform": "ios",
+    "person": "Papà 👨‍👩‍👧",
+    "id": "101112131415161718191a1b1c1d1e1f",
+    "key": "fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3"
+   }
+  },
+  {
+   "name": "forty letters",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "fields": {
+    "server": "https://example.org",
+    "kind": "person",
+    "invite": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "platform": "ios",
+    "person": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "id": "101112131415161718191a1b1c1d1e1f",
+    "key": "fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3"
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "name": "empty",
+   "text": "",
+   "error": "notPorchlight"
+  },
+  {
+   "name": "web page",
+   "text": "https://example.org/?v=1",
+   "error": "notPorchlight"
+  },
+  {
+   "name": "wi-fi",
+   "text": "WIFI:S:casa;T:WPA;P:x;;",
+   "error": "notPorchlight"
+  },
+  {
+   "name": "version 2",
+   "text": "porchlight:person?v=2&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna",
+   "error": "newerVersion"
+  },
+  {
+   "name": "version 2 of an unknown kind",
+   "text": "porchlight:group?v=2&x=1",
+   "error": "newerVersion"
+  },
+  {
+   "name": "unknown kind",
+   "text": "porchlight:group?v=1&x=1",
+   "error": "damaged"
+  },
+  {
+   "name": "no version",
+   "text": "porchlight:first?s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "version not a number",
+   "text": "porchlight:first?v=one&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "version zero",
+   "text": "porchlight:first?v=0&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "no parameters",
+   "text": "porchlight:first",
+   "error": "damaged"
+  },
+  {
+   "name": "cut short",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1",
+   "error": "damaged"
+  },
+  {
+   "name": "repeated parameter",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna&n=Marco",
+   "error": "damaged"
+  },
+  {
+   "name": "plain http",
+   "text": "porchlight:first?v=1&s=http%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "server with a path",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org%2Fx&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "server with credentials",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fa%3Ab%40example.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "server without a host",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2F&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "error": "damaged"
+  },
+  {
+   "name": "invite in capitals",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F",
+   "error": "damaged"
+  },
+  {
+   "name": "short invite",
+   "text": "porchlight:first?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+   "error": "damaged"
+  },
+  {
+   "name": "person with a broken invite",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "short device id",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "short key",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77Fz&p=ios&n=Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "key in the other base64 alphabet",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=+gEIDxYdJCsyOUBHTlVcY2pxeH+GjZSboqmwt77FzNM&p=ios&n=Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "unknown platform",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=web&n=Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "empty name",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=",
+   "error": "damaged"
+  },
+  {
+   "name": "blank name",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=%20%20",
+   "error": "damaged"
+  },
+  {
+   "name": "name with spaces around it",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=%20Anna",
+   "error": "damaged"
+  },
+  {
+   "name": "name on two lines",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna%0AMarco",
+   "error": "damaged"
+  },
+  {
+   "name": "forty-one letters",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "error": "damaged"
+  },
+  {
+   "name": "broken percent sign",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=Anna%G1",
+   "error": "damaged"
+  },
+  {
+   "name": "name that is not UTF-8",
+   "text": "porchlight:person?v=1&s=https%3A%2F%2Fexample.org&i=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f&d=101112131415161718191a1b1c1d1e1f&k=-gEIDxYdJCsyOUBHTlVcY2pxeH-GjZSboqmwt77FzNM&p=ios&n=%FF",
+   "error": "damaged"
+  }
+ ]
+}

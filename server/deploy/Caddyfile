@@ -1,0 +1,37 @@
+# SERVER_HOST is replaced by install.sh. No access log: Caddy keeps none unless
+# asked, and request and proxy errors, which would carry the phone's address and
+# the ids in the path, are left out.
+{
+	log {
+		exclude http.log.error http.handlers
+	}
+}
+
+SERVER_HOST {
+	header Strict-Transport-Security "max-age=31536000"
+	handle /v1/* {
+		request_body {
+			max_size 128KB
+		}
+		reverse_proxy 127.0.0.1:8788 {
+			header_up -X-Forwarded-For
+		}
+	}
+	# Maps, installed by maps/deploy/install-maps.sh.
+	handle /maps/fonts/* {
+		uri strip_prefix /maps/fonts
+		root * /opt/porchlight-maps/fonts
+		header Cache-Control "public, max-age=2592000"
+		file_server
+	}
+	handle /maps/* {
+		uri strip_prefix /maps
+		reverse_proxy 127.0.0.1:8789 {
+			header_up -X-Forwarded-For
+			header_down Cache-Control "public, max-age=604800"
+		}
+	}
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,67 @@
+// Compiled by the app the first time the eye appears (see EyeDrawing.swift).
+#include <metal_stdlib>
+using namespace metal;
+
+struct Look {
+    /// Size of the picture and half width of the eye, in the same unit.
+    float2 size;
+    float unit;
+    float time;
+    /// Where the slit is, from the middle of the eye.
+    float2 gaze;
+};
+
+struct Corner {
+    float4 position [[position]];
+    float2 place;
+};
+
+vertex Corner eye_corner(uint index [[vertex_id]]) {
+    float2 place = float2(index == 1 ? 2 : 0, index == 2 ? 2 : 0);
+    return { float4(place.x * 2 - 1, 1 - place.y * 2, 0, 1), place };
+}
+
+// Repeats without a seam, so that fire can climb for ever.
+static float noise(texture2d<float> clouds, float x, float y) {
+    constexpr sampler smooth(filter::linear, address::repeat);
+    return clouds.sample(smooth, float2(x, y)).r;
+}
+
+fragment float4 eye_color(Corner in [[stage_in]], constant Look &look [[buffer(0)]], texture2d<float> clouds [[texture(0)]]) {
+    float2 position = in.place * look.size;
+    float time = look.time;
+    float u = (position.x - look.size.x * 0.5) / look.unit;
+    float v = (position.y - look.size.y * 0.52) / look.unit;
+    float au = abs(u), av = abs(v);
+    float lid = au < 1 ? 0.45 * pow(1 - u * u, 0.85) : 0;
+    float d = au < 1 ? av - lid : length(float2(au - 1, v));
+
+    float warm = 0, alpha = 0, dark = 1;
+    float inside = saturate(0.5 - d / 0.022);
+    if (inside > 0) {
+        float dx = u - look.gaze.x - (noise(clouds, time * 0.05, 0.3) - 0.5) * 0.03;
+        float dy = v - look.gaze.y;
+        float r = length(float2(dx, dy * 1.2));
+        float turn = atan2(dy, dx) / (2 * M_PI_F);
+        // Whole numbers of turns: the fibres must meet again behind the slit.
+        float fibre = noise(clouds, turn * 3, r * 0.3 - time * 0.035) * 0.65 + noise(clouds, turn * 7, r * 0.12 + time * 0.02) * 0.35;
+        warm = max(0.2, 1.12 - r + (fibre - 0.5) * 1.15);
+        warm *= 0.5 + 0.5 * saturate(-d / 0.15);
+        float slit = abs(dx) - 0.08 * (1 - (dy / 0.37) * (dy / 0.37));
+        warm += exp(-max(0.0, slit) * 20) * 0.42;
+        dark = saturate(slit / 0.022);
+        alpha = 1;
+    }
+    if (inside < 1) {
+        float up = saturate(0.5 - v * 5);
+        float lick = noise(clouds, u * 0.5 + 0.13, d * 0.5 - time * 0.2) * 0.6 + noise(clouds, u * 1.3, d * 0.9 - time * 0.34) * 0.4;
+        float away = max(0.0, d);
+        float edge = saturate((1.56 - au) * 4) * saturate((1.0 - av) * 5);
+        float flame = max(0.0, ((lick - 0.3) * 2.3 * exp(-away * (8 - 3.4 * up)) + exp(-away * 17) * 0.55) * edge);
+        warm = warm * inside + flame * (1 - inside);
+        alpha = inside + saturate(flame * 1.7) * (1 - inside);
+    }
+    float3 fire = float3(saturate(warm * 2.1 + 0.08), pow(saturate(warm * 1.25 - 0.2), 1.15), saturate(warm * 1.5 - 1.05)) * dark;
+    // Colours already multiplied by how solid they are, as iOS wants them.
+    return float4(fire * alpha, alpha);
+}

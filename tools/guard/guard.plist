@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>app.porchlightmap.guard</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/PATH/TO/porchlight/tools/guard/guard.sh</string>
+		<string>/PATH/TO/porchlight/tools/guard/guard.local.conf</string>
+	</array>
+	<key>StartInterval</key>
+	<integer>3600</integer>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/PATH/TO/copies/.state/errors.log</string>
+	<key>ProcessType</key>
+	<string>Background</string>
+</dict>
+</plist>

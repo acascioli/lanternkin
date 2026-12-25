@@ -1,0 +1,6 @@
+// Works without an Apple account, for the simulator.
+CODE_SIGN_STYLE = Automatic
+DEVELOPMENT_TEAM =
+
+// Local.xcconfig stays out of git: copy it from Local.example.xcconfig.
+#include? "Local.xcconfig"

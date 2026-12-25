@@ -1,0 +1,20 @@
+# Phones and shares only: positions never leave the live database.
+[Unit]
+Description=Porchlight daily backup
+
+[Service]
+Type=oneshot
+ExecStart=/opt/porchlight/server backup /var/lib/porchlight/backups
+Environment=DATABASE=/var/lib/porchlight/server.db
+User=porchlight
+Group=porchlight
+StateDirectory=porchlight porchlight/backups
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes

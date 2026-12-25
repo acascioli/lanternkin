@@ -1,0 +1,7 @@
+{
+  "name": "porchlight-maps",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@protomaps/basemaps": "5.7.2" },
+  "devDependencies": { "@maplibre/maplibre-gl-style-spec": "27.7.0" }
+}

@@ -1,0 +1,74 @@
+name: Porchlight
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  # Whoever reads neither Italian nor English gets English, as in the app.
+  developmentLanguage: en
+configFiles:
+  Debug: Base.xcconfig
+  Release: Base.xcconfig
+packages:
+  EngineCore:
+    path: ../EngineCore
+  SealedMessage:
+    path: ../SealedMessage
+  PorchlightKit:
+    path: ../PorchlightKit
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 7.1.0
+targets:
+  Porchlight:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+    dependencies:
+      - package: EngineCore
+      - package: SealedMessage
+      - package: PorchlightKit
+      - package: MapLibre
+    settings:
+      SWIFT_VERSION: "6.0"
+      TARGETED_DEVICE_FAMILY: "1"
+      SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+      PRODUCT_BUNDLE_IDENTIFIER: app.porchlightmap.mobile
+      MARKETING_VERSION: "0.5"
+      # Begins with the date: the app uses it to say when a TestFlight version expires.
+      CURRENT_PROJECT_VERSION: "20261225.3"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Porchlight
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, it]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, fetch, remote-notification]
+        BGTaskSchedulerPermittedIdentifiers: [app.porchlightmap.mobile.refresh]
+        UIAppFonts: [Almendra-Bold.ttf]
+        # Only to know which of them is installed.
+        LSApplicationQueriesSchemes: [comgooglemaps, waze, here-location]
+        # The questions of iOS. In Italian they are in Resources/it.lproj.
+        NSLocationWhenInUseUsageDescription: To show where you are to the people you choose.
+        NSLocationAlwaysAndWhenInUseUsageDescription: To update your location even when Porchlight is closed. Only the people you choose can see it.
+        NSCameraUsageDescription: To scan the other person's code.
+        NSFaceIDUsageDescription: To open Porchlight only for you, if you turn on the lock.
+    entitlements:
+      path: Porchlight.entitlements
+      properties:
+        # Changed to production by Xcode when the app is exported for TestFlight.
+        aps-environment: development
+        # The first group is where the key is kept. The location extension will share it.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.porchlightmap.shared
+schemes:
+  Porchlight:
+    build:
+      targets:
+        Porchlight: all

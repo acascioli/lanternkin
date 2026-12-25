@@ -1,0 +1,43 @@
+# Serves map tiles to Caddy. It knows nothing about phones, and logs nothing:
+# the tiles somebody asks for say where they are looking.
+[Unit]
+Description=Porchlight map tiles
+After=network.target
+ConditionPathExists=/var/lib/porchlight-maps/italy.pmtiles
+
+[Service]
+ExecStart=/opt/porchlight-maps/pmtiles serve /var/lib/porchlight-maps --quiet --interface=127.0.0.1 --port=8789 --cache-size=128
+StandardOutput=null
+StandardError=null
+User=porchlight-maps
+Group=porchlight-maps
+ReadOnlyPaths=/var/lib/porchlight-maps
+Restart=always
+RestartSec=3
+MemoryMax=512M
+ProtectSystem=strict
+ProtectHome=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

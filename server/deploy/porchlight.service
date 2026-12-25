@@ -1,0 +1,41 @@
+[Unit]
+Description=Porchlight server
+After=network.target
+
+[Service]
+ExecStart=/opt/porchlight/server serve
+Environment=DATABASE=/var/lib/porchlight/server.db LISTEN=127.0.0.1:8788
+User=porchlight
+Group=porchlight
+StateDirectory=porchlight
+StateDirectoryMode=0700
+UMask=0077
+Restart=always
+RestartSec=3
+MemoryMax=512M
+ProtectSystem=strict
+ProtectHome=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

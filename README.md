@@ -1,0 +1,74 @@
+# Porchlight
+
+See where your family is, with locations encrypted from phone to phone, on a server you run yourself.
+
+<p>
+  <img src="screenshots/map.png" width="240" alt="The map with three people on it, and a list of who is where">
+  <img src="screenshots/person.png" width="240" alt="One person chosen: last signal, accuracy, battery, and buttons to refresh and get directions">
+  <img src="screenshots/eye.png" width="240" alt="The same map in the Eye theme, dark and orange, with an eye at the top">
+</p>
+
+- **End-to-end encrypted.** Each location is encrypted on the phone, separately for every person who may see it. The server stores blocks it cannot read.
+- **No accounts.** Phones are paired in person, by scanning a QR code. Names and keys never reach the server.
+- **No history.** The server keeps only the latest location, for 7 days at most.
+- **Your own maps.** Map tiles come from your server too, so no map company learns which areas you look at. Whoever runs the server [could](SECURITY.md#what-it-does-not-protect), if they recorded the requests.
+- **Honest about age.** Every location shows the time of its last signal, and one that is late is marked.
+- **Pause, or stop, at any time**, without asking anybody.
+
+## Status
+
+Early, and used by one family. Expect rough edges.
+
+| Part | State |
+|---|---|
+| iPhone app (iOS 18 or later) | Works, tested through TestFlight |
+| Server (Go, SQLite) | Works |
+| Android app | Not there yet: only the message format, in `android/` |
+| Maps | Italy in detail, the rest of the world coarsely. Other countries need [a few changes](maps/README.md#another-country) |
+
+**Nobody independent has reviewed the security of Porchlight.** The design uses libsodium and is described in [`protocol/`](protocol/README.md), its limits in [SECURITY.md](SECURITY.md). Please read them before you rely on it.
+
+There is no public app or public server. To use Porchlight you build the app with your own Apple developer account and run your own server.
+
+## Get started
+
+1. [Install the server](server/README.md) on a small Debian machine with a host name.
+2. [Install the maps](maps/README.md) on the same machine.
+3. [Build the app](ios/README.md) and install it, directly or through TestFlight.
+4. Show the first code with `tools/first-phone/show.swift` and scan it. From then on every phone can invite the next one.
+
+To look around without an iPhone, [run it all on a Mac](ios/README.md#try-it-on-the-simulator) with made-up people. Without a server that has the maps, they stand on an empty background.
+
+## What is where
+
+| Folder | Content |
+|---|---|
+| `protocol/` | The message format, the calls to the server and the QR codes, with test vectors shared by every language |
+| `server/` | The server and its installation |
+| `maps/` | The map server and the styles of the map |
+| `ios/` | The iPhone app and its packages |
+| `android/` | The message format in Kotlin |
+| `figures/` | The program that draws the characters |
+| `tools/` | A local server, a made-up phone, a smoke test, the first code, backups on a Mac |
+
+## Tests
+
+```bash
+(cd server && go test ./...)
+swift test --package-path ios/SealedMessage
+swift test --package-path ios/EngineCore
+swift test --package-path ios/PorchlightKit
+android/gradlew -p android :message:test
+```
+
+They need Go, Xcode and JDK 21. `PorchlightKit` is also tested against the real server, so it needs Go too.
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep to what the project promises: no accounts, no analytics, nothing readable by the server, no location in logs. Every text in the app is written in English and Italian. Do not copy code from projects under the GPL or AGPL, and do not add characters from films, books or games.
+
+## License
+
+Copyright 2026 acascioli. [Apache License 2.0](LICENSE). It covers the code, not the name Porchlight or the app icon: if you distribute your own version, give it another name and icon.
+
+The work of others and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
