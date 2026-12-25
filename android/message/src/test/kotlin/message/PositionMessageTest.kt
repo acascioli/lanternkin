@@ -137,4 +137,18 @@ class PositionMessageTest {
         assertNull(DeviceId.fromHex("ab".repeat(15)))
         assertNull(DeviceId.fromHex("zz".repeat(16)))
     }
+
+    @Test
+    fun `one changed bit is enough to refuse`() {
+        val vector = file.getValue("valid").jsonArray[0].jsonObject
+        val box = vector.text("box").hexToByteArray()
+        for (bit in 0 until box.size * 8) {
+            val spoiled = box.copyOf()
+            spoiled[bit / 8] = (spoiled[bit / 8].toInt() xor (1 shl bit % 8)).toByte()
+            val problem = assertFailsWith<MessageException> {
+                PositionMessage.open(spoiled, identity(vector.text("sender")).contact, identity(vector.text("reader")), -1)
+            }
+            assertEquals(MessageError.DAMAGED, problem.error)
+        }
+    }
 }

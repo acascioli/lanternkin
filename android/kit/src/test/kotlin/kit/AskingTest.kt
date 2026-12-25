@@ -44,6 +44,17 @@ class AskingTest {
         assertEquals(Asking.Step.Unanswered(after(-600)), asking.step(start))
     }
 
+    /** The numbers come from the server, and nonsense must not stop the app. */
+    @Test
+    fun impossibleTimesCountAsNow() {
+        val (first, last) = Long.MIN_VALUE to Long.MAX_VALUE
+        for ((now, askedAt) in listOf(last to first, last to -1L, first to last, 0L to first)) {
+            val answer = answer(AskAnswer.Result.SENT, askedAt)
+            assertEquals(Asking.Step.Waiting(start), Asking().took(answer, isAlert = false, serverNow = now, now = start).step(start))
+            assertEquals(Asking.Step.Alerted(start), Asking().took(answer, isAlert = true, serverNow = now, now = start).step(start))
+        }
+    }
+
     @Test
     fun anAlertIsToldForHalfAnHour() {
         val alert = answer(AskAnswer.Result.SENT, SERVER_START + 300)

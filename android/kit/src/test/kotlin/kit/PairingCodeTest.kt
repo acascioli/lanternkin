@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import message.Contact
 import message.DeviceId
 import java.io.File
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -45,6 +46,31 @@ class PairingCodeTest {
     @AfterTest
     fun refuse() {
         ServerAddress.acceptsThisMachine = false
+    }
+
+    /** Whatever the camera reads, the app goes on: a code is understood whole or refused. */
+    @Test
+    fun spoiledCodesAreReadWholeOrRefused() {
+        // Always the same numbers, so that a failure can be repeated.
+        val random = Random(1)
+        val pieces = listOf("%", "%0", "%ff", "%00", "&", "=", "?", "+", "é", "\u202E", "\u0000", "v=1", "https://", "-1", "99999999999999999999")
+        repeat(20_000) {
+            val text = StringBuilder(vectors.valid.random(random).text)
+            repeat(random.nextInt(1, 5)) {
+                val place = random.nextInt(text.length)
+                when (random.nextInt(3)) {
+                    0 -> text.deleteCharAt(place)
+                    1 -> text.insert(place, pieces.random(random))
+                    else -> text.setCharAt(place, random.nextInt(32, 127).toChar())
+                }
+            }
+            val code = try {
+                PairingCode.parse(text.toString())
+            } catch (_: PairingCodeException) {
+                return@repeat
+            }
+            assertEquals(code, PairingCode.parse(code.text), text.toString())
+        }
     }
 
     @Test

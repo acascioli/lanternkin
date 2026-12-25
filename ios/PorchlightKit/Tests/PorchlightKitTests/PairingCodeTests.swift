@@ -32,7 +32,35 @@ private func code(_ fields: VectorFile.Fields) -> PairingCode {
     return .person(server: server, invite: invite, card: card!)
 }
 
+/// Always the same numbers, so that a failure can be repeated.
+private struct Dice: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return (state ^ (state >> 29)) &* 0xBF58_476D_1CE4_E5B9
+    }
+}
+
 @Suite struct PairingCodeTests {
+    /// Whatever the camera reads, the app goes on: a code is understood whole or refused.
+    @Test func spoiledCodesAreReadWholeOrRefused() {
+        var random = Dice(state: 1)
+        let pieces = ["%", "%0", "%ff", "%00", "&", "=", "?", "+", "é", "\u{202E}", "\u{0}", "v=1", "https://", "-1", "99999999999999999999"]
+        for _ in 0..<4_000 {
+            var text = Array(VectorFile.shared.valid.randomElement(using: &random)!.text)
+            for _ in 0..<Int.random(in: 1...4, using: &random) {
+                let place = Int.random(in: 0..<text.count, using: &random)
+                switch Int.random(in: 0...2, using: &random) {
+                case 0: text.remove(at: place)
+                case 1: text.insert(contentsOf: pieces.randomElement(using: &random)!, at: place)
+                default: text[place] = Character(UnicodeScalar(UInt8.random(in: 32...126, using: &random)))
+                }
+            }
+            guard let code = try? PairingCode(text: String(text)) else { continue }
+            #expect((try? PairingCode(text: code.text)) == code)
+        }
+    }
+
     @Test func vectorFileIsComplete() {
         #expect(VectorFile.shared.valid.count == 7)
         #expect(VectorFile.shared.invalid.count == 30)

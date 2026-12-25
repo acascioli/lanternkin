@@ -13,8 +13,8 @@ android {
         minSdk = 34
         // From 37 a server on the home network needs one more permission, and the app is tested on 36.
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.9"
+        versionCode = 2
+        versionName = "0.9.1"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     // The map styles are the ones of the iPhone app.
@@ -49,4 +49,7 @@ dependencies {
     implementation("com.google.zxing:core:3.6.0")
     implementation("org.maplibre.gl:android-sdk:13.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") { because("the one that CameraX asks for has CVE-2026-102554") }
+    }
 }

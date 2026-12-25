@@ -75,7 +75,10 @@ public struct Asking: Equatable, Sendable {
         case .sent, .recent:
             problem = nil
             let server = answer.askedAt ?? serverNow
-            let moment = Moment(date: now.addingTimeInterval(-TimeInterval(max(0, serverNow - server))), server: server)
+            // The numbers come from outside: a day is already more than the server ever says.
+            let (seconds, isTooFar) = serverNow.subtractingReportingOverflow(server)
+            let age = !isTooFar && (0...86_400).contains(seconds) ? seconds : 0
+            let moment = Moment(date: now.addingTimeInterval(-TimeInterval(age)), server: server)
             if isAlert {
                 alerted = moment
             } else if let last, answer.result == .recent, last.receivedAt >= server {

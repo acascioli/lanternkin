@@ -10,7 +10,7 @@ Please do not open a public issue. Use "Report a vulnerability" in the Security 
 
 - **The content of locations.** Position, time, accuracy, battery, movement and character are encrypted with `crypto_box` of libsodium for one recipient at a time. Whoever runs or steals the server cannot read them, and cannot forge them without the key of a phone. They can still learn something from the map: see below.
 - **Who can see you.** Keys are exchanged only by QR code, in person. A share is active only after both phones confirm it, and either can end it alone.
-- **Order of messages.** A counter inside each message stops the server from showing a location again after a newer one.
+- **Order of messages.** A counter inside each message stops the server from showing a location again after a newer one. It starts over if you remove somebody and pair with them again: a dishonest server could then show an old location of theirs until the next one arrives.
 
 ## What it does not protect
 

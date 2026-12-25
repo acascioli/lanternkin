@@ -42,6 +42,16 @@ private func answer(_ result: AskAnswer.Result, _ askedAt: Int64? = serverStart)
         #expect(asking.step(now: start) == .unanswered(since: start - 600))
     }
 
+    /// The numbers come from the server, and nonsense must not stop the app.
+    @Test(arguments: [(Int64.max, Int64.min), (.max, -1), (.min, .max), (0, .min)])
+    func impossibleTimesCountAsNow(now: Int64, askedAt: Int64) {
+        for isAlert in [false, true] {
+            var asking = Asking()
+            asking.took(answer(.sent, askedAt), isAlert: isAlert, serverNow: now, now: start)
+            #expect(asking.step(now: start) == (isAlert ? .alerted(at: start) : .waiting(since: start)))
+        }
+    }
+
     @Test func anAlertIsToldForHalfAnHour() {
         var asking = Asking()
         asking.took(answer(.sent), isAlert: false, serverNow: serverStart, now: start)

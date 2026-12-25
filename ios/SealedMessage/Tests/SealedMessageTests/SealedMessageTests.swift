@@ -142,3 +142,17 @@ private let sample = Position(
     #expect(DeviceID(hex: "zz") == nil)
     #expect(DeviceID(hex: String(repeating: "+1", count: 16)) == nil)
 }
+
+@Test func oneChangedBitIsEnoughToRefuse() {
+    let vector = VectorFile.shared.valid[0]
+    let box = bytes(vector.box)
+    for bit in 0..<box.count * 8 {
+        var spoiled = box
+        spoiled[bit / 8] ^= 1 << (bit % 8)
+        #expect(throws: MessageError.damaged) {
+            try PositionMessage.open(
+                spoiled, from: VectorFile.shared.contact(vector.sender), to: VectorFile.shared.identity(vector.reader), after: -1
+            )
+        }
+    }
+}
