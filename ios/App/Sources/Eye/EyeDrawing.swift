@@ -2,88 +2,107 @@ import MetalKit
 import SwiftUI
 
 /// The eye alone, drawn by the graphics chip.
-///
-/// The drawing is compiled here and not by Xcode, which would need a separate
-/// download of the Metal tools: whoever wants to build the app needs only Xcode.
 struct EyeView: UIViewRepresentable {
     let unit: CGFloat
     /// From the eye to what it looks at.
     let look: CGSize
     let time: Double
+    /// How far up the lid is: 1 is wide open.
+    var open = 1.0
 
     private var size: CGSize { CGSize(width: unit * 3.2, height: unit * 2.05) }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Picture, context: Context) -> CGSize? { size }
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: ShaderPicture, context: Context) -> CGSize? { size }
 
-    func makeUIView(context: Context) -> Picture { Picture() }
+    func makeUIView(context: Context) -> ShaderPicture { ShaderPicture(EyeDrawing.shared?.eye) }
 
-    func updateUIView(_ picture: Picture, context: Context) {
+    func updateUIView(_ picture: ShaderPicture, context: Context) {
         let far = max(1, hypot(look.width, look.height))
-        picture.look = Look(
+        picture.look = ShaderPicture.Look(
             size: SIMD2(Float(size.width), Float(size.height)), unit: Float(unit), time: Float(time),
-            gaze: SIMD2(Float(look.width / far * 0.3), Float(look.height / far * 0.1))
+            gaze: SIMD2(Float(look.width / far * 0.3), Float(look.height / far * 0.1)), open: Float(open)
         )
         picture.setNeedsDisplay()
     }
+}
 
-    /// The same fields, in the same order, as in Eye.msl.
+/// The broken ring of the pause. It never changes, so it is drawn only when its size does.
+struct RingView: UIViewRepresentable {
+    func makeUIView(context: Context) -> ShaderPicture { ShaderPicture(EyeDrawing.shared?.ring) }
+    func updateUIView(_ picture: ShaderPicture, context: Context) {}
+}
+
+final class ShaderPicture: MTKView {
+    /// The same fields, in the same order, as in Eye.msl. The ring does not read them.
     struct Look {
         var size = SIMD2<Float>.zero
         var unit: Float = 1
         var time: Float = 0
         var gaze = SIMD2<Float>.zero
+        var open: Float = 1
     }
 
-    final class Picture: MTKView {
-        var look = Look()
+    var look = Look()
+    private let pipeline: (any MTLRenderPipelineState)?
 
-        init() {
-            super.init(frame: .zero, device: EyeDrawing.shared?.device)
-            // One picture for every update, and none on its own.
-            isPaused = true
-            enableSetNeedsDisplay = true
-            isOpaque = false
-            backgroundColor = .clear
-            clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            isUserInteractionEnabled = false
-        }
+    init(_ pipeline: (any MTLRenderPipelineState)?) {
+        self.pipeline = pipeline
+        super.init(frame: .zero, device: EyeDrawing.shared?.device)
+        // One picture for every update, and none on its own.
+        isPaused = true
+        enableSetNeedsDisplay = true
+        isOpaque = false
+        backgroundColor = .clear
+        clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+        isUserInteractionEnabled = false
+    }
 
-        @available(*, unavailable) required init(coder: NSCoder) { fatalError("Not used") }
+    @available(*, unavailable) required init(coder: NSCoder) { fatalError("Not used") }
 
-        override func draw(_ rect: CGRect) {
-            guard let drawing = EyeDrawing.shared, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
-                  let commands = drawing.queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
-            else { return }
-            encoder.setRenderPipelineState(drawing.pipeline)
-            encoder.setFragmentBytes(&look, length: MemoryLayout<Look>.stride, index: 0)
-            encoder.setFragmentTexture(drawing.clouds, index: 0)
-            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-            encoder.endEncoding()
-            commands.present(drawable)
-            commands.commit()
-        }
+    override func draw(_ rect: CGRect) {
+        guard let drawing = EyeDrawing.shared, let pipeline, let pass = currentRenderPassDescriptor, let drawable = currentDrawable,
+              let commands = drawing.queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
+        else { return }
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setFragmentBytes(&look, length: MemoryLayout<Look>.stride, index: 0)
+        encoder.setFragmentTexture(drawing.clouds, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        commands.present(drawable)
+        commands.commit()
     }
 }
 
-/// What every picture of the eye shares. Nil where the graphics chip cannot be used.
+/// What the eye and the ring share. Nil where the graphics chip cannot be used.
+///
+/// The drawings are compiled here and not by Xcode, which would need a separate
+/// download of the Metal tools: whoever wants to build the app needs only Xcode.
 @MainActor
-private struct EyeDrawing {
+private final class EyeDrawing {
+    static let shared = EyeDrawing()
+
     let device: any MTLDevice
     let queue: any MTLCommandQueue
-    let pipeline: any MTLRenderPipelineState
     let clouds: any MTLTexture
+    /// Each one is compiled the first time somebody sees it.
+    private(set) lazy var eye = pipeline("Eye")
+    private(set) lazy var ring = pipeline("Ring")
 
-    static let shared: EyeDrawing? = {
-        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
-              let file = Bundle.main.url(forResource: "Eye", withExtension: "msl"), let source = try? String(contentsOf: file, encoding: .utf8),
-              let library = try? device.makeLibrary(source: source, options: nil), let clouds = makeClouds(device) else { return nil }
+    private init?() {
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let clouds = Self.makeClouds(device) else { return nil }
+        (self.device, self.queue, self.clouds) = (device, queue, clouds)
+    }
+
+    /// The file `Eye.msl` holds `eye_corner` and `eye_color`, and so on.
+    private func pipeline(_ name: String) -> (any MTLRenderPipelineState)? {
+        guard let file = Bundle.main.url(forResource: name, withExtension: "msl"), let source = try? String(contentsOf: file, encoding: .utf8),
+              let library = try? device.makeLibrary(source: source, options: nil) else { return nil }
         let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: "eye_corner")
-        descriptor.fragmentFunction = library.makeFunction(name: "eye_color")
+        descriptor.vertexFunction = library.makeFunction(name: name.lowercased() + "_corner")
+        descriptor.fragmentFunction = library.makeFunction(name: name.lowercased() + "_color")
         descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
-        guard let pipeline = try? device.makeRenderPipelineState(descriptor: descriptor) else { return nil }
-        return EyeDrawing(device: device, queue: queue, pipeline: pipeline, clouds: clouds)
-    }()
+        return try? device.makeRenderPipelineState(descriptor: descriptor)
+    }
 
     /// Clouds that repeat at the edges.
     private static func makeClouds(_ device: any MTLDevice) -> (any MTLTexture)? {

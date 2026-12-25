@@ -10,7 +10,7 @@ const folders = ["App/Sources", "PorchlightKit/Sources"];
 /** The same in every language, or never shown. */
 const allowed = [
   /^© OpenStreetMap$/, /^Server$/, /^Porchlight$/, /^Italiano$/, /^English$/, /^(AM|PM)$/, /^Not used$/, /^Almendra-Bold$/, /^LOCATION$|^OTHER$/,
-  /^shares\//, /^[A-Z]$/, /^Eye$/, /^Bearer /, /^Authorization$/, /^Content-Type$/, /^CFBundle\w+$/, /^CLError /, /^ZoneEventsEnded$/, /^Solo per le prove/,
+  /^shares\//, /^[A-Z]$/, /^(Eye|Ring)$/, /^Bearer /, /^Authorization$/, /^Content-Type$/, /^CFBundle\w+$/, /^CLError /, /^ZoneEventsEnded$/, /^Solo per le prove/,
   /^APNs /, /^Figures\//, /^(Mech|Xeno|Hacker|Vigilante|Ronin)$/, /^[a-z-]+:\/\//, /^(Google Maps|HERE WeGo|Waze)$/,
 ];
 /** Words on the screen: a capital letter, an accent, two words in a row, a word before a number. */

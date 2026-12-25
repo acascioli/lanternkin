@@ -86,12 +86,20 @@ struct HomeView: View {
             }
             if model.isHidden {
                 theme.background.opacity(0.62)
-                VStack {
-                    PauseEmblem(isBlocked: !model.isPaused)
+                if theme.isEye, model.isPaused {
+                    GeometryReader { area in
+                        RingOverlay(
+                            eye: CGPoint(x: area.size.width / 2, y: topInset + 60), floor: area.size.height - panelHeight - bottomInset
+                        )
+                    }
+                } else {
+                    VStack {
+                        PauseEmblem(isBlocked: !model.isPaused)
+                    }
+                    .padding(.top, topInset)
+                    .padding(.bottom, panelHeight + bottomInset)
+                    .accessibilityHidden(true)
                 }
-                .padding(.top, topInset)
-                .padding(.bottom, panelHeight + bottomInset)
-                .accessibilityHidden(true)
             }
         }
         .ignoresSafeArea()

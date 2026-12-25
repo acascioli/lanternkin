@@ -85,7 +85,7 @@ struct PausedPanel: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(title).font(theme.title(28, relativeTo: .title)).accessibilityAddTraits(.isHeader)
                     HiddenStatus(whenHidden: (theme.isEye
-                        ? say("Il fuoco è spento: nessuno vede dove sei.", "The fire is out: nobody sees where you are.")
+                        ? say("Hai messo l'anello: nessuno vede dove sei.", "The ring is on: nobody sees where you are.")
                         : say("Nessuno vede dove sei.", "Nobody sees where you are.")) + " " + whoKnows)
                     if end != nil {
                         Text(afterwards)
@@ -184,21 +184,17 @@ private struct HiddenStatus: View {
     }
 }
 
-/// What stays in the middle of the map: a lamp switched off, or the eye closed.
+/// What stays in the middle of the map. The Eye theme has a ring for the pause (`RingOverlay`).
 struct PauseEmblem: View {
     @Environment(\.theme) private var theme
     var isBlocked = false
 
     var body: some View {
-        if theme.isEye, !isBlocked {
-            ClosedEye().frame(width: 236, height: 236)
-        } else {
-            Image(systemName: isBlocked ? "location.slash.fill" : "pause.fill")
-                .font(.system(size: 46, weight: .bold))
-                .foregroundStyle(theme.ink)
-                .frame(width: 128, height: 128)
-                .background(theme.sheet, in: .circle)
-                .overlay { Circle().strokeBorder(theme.off, style: StrokeStyle(lineWidth: 4, dash: [9, 7])) }
-        }
+        Image(systemName: isBlocked ? "location.slash.fill" : "pause.fill")
+            .font(.system(size: 46, weight: .bold))
+            .foregroundStyle(theme.ink)
+            .frame(width: 128, height: 128)
+            .background(theme.sheet, in: .circle)
+            .overlay { Circle().strokeBorder(theme.off, style: StrokeStyle(lineWidth: 4, dash: [9, 7])) }
     }
 }

@@ -92,6 +92,28 @@ struct EyeOverlay: View {
     }
 }
 
+/// The map during a pause: whoever puts on the ring disappears, and the sleepy
+/// eye looks only at the ring. Nothing moves.
+struct RingOverlay: View {
+    /// The middle of the eye, the same as when it is open.
+    let eye: CGPoint
+    /// Where the panel begins.
+    let floor: CGFloat
+
+    var body: some View {
+        // The ring fills about half of the height of its picture.
+        let top = eye.y + 42
+        let side = max(150, min(270, (floor - top) * 1.6))
+        let ring = CGPoint(x: eye.x, y: max((eye.y + floor) / 2, top + side * 0.27))
+        ZStack {
+            Air(center: eye, gaze: Gaze(x: ring.x, y: ring.y, light: 0.8), time: 2).opacity(0.55)
+            EyeView(unit: 78, look: CGSize(width: 0, height: 100), time: 2, open: 0.42).position(eye)
+            RingView().frame(width: side, height: side).position(ring)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Glow, beam and sparks.
 private struct Air: View {
     let center: CGPoint
