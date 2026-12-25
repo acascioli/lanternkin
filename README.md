@@ -1,6 +1,6 @@
 # Lanternkin
 
-See where your family is, with locations encrypted from phone to phone, on a server you run yourself.
+See where your family is, with locations encrypted from phone to phone, on a server you run yourself. A short tour is at [lanternkin.alessandrocascioli.it](https://lanternkin.alessandrocascioli.it/).
 
 <p>
   <img src="screenshots/map.png" width="240" alt="The map with three people on it, and a list of who is where">
