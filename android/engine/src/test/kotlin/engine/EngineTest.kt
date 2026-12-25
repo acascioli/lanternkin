@@ -376,6 +376,19 @@ class EngineTest {
         assertEquals(SendReason.DEPARTURE, outcome.send)
     }
 
+    /** The network answers first and roughly, then the GPS: the good position must not be lost. */
+    @Test
+    fun aGoodPositionFollowsAPoorSignal() {
+        settle()
+        engine.apply(PositionWanted(MINUTE))
+        assertEquals(SendReason.HOURLY, fix(MINUTE + SECOND, 0.0, accuracy = 1_500f).send)
+        val better = fix(MINUTE + 2 * SECOND, 5.0)
+        assertEquals(SendReason.HOURLY, better.send)
+        assertEquals(at(5.0), better.fix)
+        assertEquals(STILL, better.state)
+        assertNull(fix(MINUTE + 3 * SECOND, 5.0).send)
+    }
+
     /** Somebody opened the app, or asked: the others get a position even if the phone has not moved. */
     @Test
     fun aWantedPositionIsSentWhileStill() {

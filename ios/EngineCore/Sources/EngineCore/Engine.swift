@@ -106,7 +106,14 @@ public struct Engine: Sendable {
             return sent(.start, now, fix)
         }
         guard isDisplaced(from: anchor, to: fix) else {
-            guard heartbeatPending else { return nil }
+            // The others are looking at a wide circle, and a departure would be measured from it.
+            if isPoor(anchor), !isPoor(fix) {
+                heartbeatPending = false
+                setReference(now, fix)
+                return sent(.start, now, fix)
+            }
+            // A periodic signal may have left with a poor position too.
+            guard heartbeatPending || lastSent.map(isPoor) == true && !isPoor(fix) else { return nil }
             heartbeatPending = false
             return sent(.heartbeat, now, fix)
         }

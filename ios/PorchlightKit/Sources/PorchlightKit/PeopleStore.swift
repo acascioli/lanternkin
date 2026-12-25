@@ -16,7 +16,8 @@ public struct Received: Codable, Equatable, Sendable {
 
 public struct Person: Identifiable, Equatable, Sendable {
     public let card: PersonCard
-    public let since: Date
+    /// Since when we both agree, or since I confirmed.
+    public internal(set) var since: Date
     /// Stays when the position is forgotten, so that an old one cannot come back.
     public var lastCounter: Int64 = -1
     public var last: Received?
@@ -82,6 +83,8 @@ public final class PeopleStore: Sendable {
         var people: [Person] = []
         /// Removed here, and still to be removed from the server.
         var revoked: [String] = []
+        /// Those of them who never saw me. Missing in the files of earlier versions.
+        var neverSawMe: [String]?
     }
 
     private struct NotOpen: Error {}
@@ -115,18 +118,31 @@ public final class PeopleStore: Sendable {
     /// Removes somebody at once, and remembers to tell the server.
     func revoke(_ id: DeviceID) throws {
         try update { file in
-            guard file.people.contains(where: { $0.id == id }) else { return }
+            guard let person = file.people.first(where: { $0.id == id }) else { return }
             file.people.removeAll { $0.id == id }
             file.revoked.append(id.hex)
+            // Without an agreement of both, the server gave them nothing.
+            if person.status == nil { file.neverSawMe = (file.neverSawMe ?? []) + [id.hex] }
         }
     }
 
     /// People removed whom the server does not know about yet.
     public var revoked: [DeviceID] { file.withLock { $0?.revoked ?? [] }.compactMap(DeviceID.init(hex:)) }
 
+    /// How many of them may still see my last position.
+    public var revokedWatchers: Int {
+        file.withLock { file in
+            guard let file else { return 0 }
+            return file.revoked.count { file.neverSawMe?.contains($0) != true }
+        }
+    }
+
     /// The server knows: nothing is left of them.
     func forget(_ id: DeviceID) throws {
-        try update { $0.revoked.removeAll { $0 == id.hex } }
+        try update {
+            $0.revoked.removeAll { $0 == id.hex }
+            $0.neverSawMe?.removeAll { $0 == id.hex }
+        }
     }
 
     /// Does nothing when the person is no longer there.

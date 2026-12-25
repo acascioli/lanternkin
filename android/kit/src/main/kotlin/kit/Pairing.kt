@@ -89,8 +89,11 @@ class Pairing(private val accounts: AccountStore, private val transport: Transpo
         stored {
             val before = accounts.people[id]
             val status = if (active) before?.status ?: PeerStatus(SharingState.ACTIVE, since = 0) else null
-            val person = before?.copy(card = card, status = status, hasAgreed = active)
-                ?: Person(card, Instant.now().truncatedTo(ChronoUnit.MILLIS), status = status, hasAgreed = active)
+            val now = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+            // They had agreed and then stopped: the time starts again. During my own pause only this answer tells.
+            val wasInterrupted = before != null && before.hasAgreed && (before.status == null || !active)
+            val person = before?.copy(card = card, since = if (wasInterrupted) now else before.since, status = status, hasAgreed = active)
+                ?: Person(card, now, status = status, hasAgreed = active)
             accounts.people.put(person)
         }
         return active

@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import engine.EngineState
 import kit.Asking
 import kit.Place
 import kit.Presence
@@ -119,7 +118,7 @@ fun Home(isOnScreen: Boolean) {
                     model.isPaused -> PausedPanel(panelLimit, Modifier) { isChoosingPause = true }
                     isHidden && model.people.isNotEmpty() -> BlockedPanel(panelLimit, Modifier)
                     row != null -> PersonPanel(row, panelLimit)
-                    model.people.isEmpty() -> NobodyPanel(panelLimit)
+                    model.people.isEmpty() -> NobodyPanel(panelLimit) { route.open(Destination.WATCHERS) }
                     else -> PeoplePanel(panelLimit, choose, pause = { isChoosingPause = true }) { route.open(Destination.WATCHERS) }
                 }
             }
@@ -138,9 +137,7 @@ private fun pins(model: AppModel): List<Pin> {
         )
     }
     val me = model.tracker.myFix?.let {
-        // On the move, a position a few minutes old is no longer where I am.
-        val isOld = model.tracker.state == EngineState.MOVING && System.currentTimeMillis() - it.atMs > 5 * 60_000
-        val isLit = model.permissions.isLocationOn && !isOld
+        val isLit = model.permissions.isLocationOn && !model.tracker.isMyFixOld
         Pin(null, say("Io", "Me"), null, Place.of(it.lat, it.lon), it.accuracyM.toDouble(), isLit, sentence = "")
     }
     return people + listOfNotNull(me)
@@ -237,13 +234,18 @@ private fun watcherCount(count: Int) = when (count) {
 }
 
 @Composable
-private fun NobodyPanel(maxHeight: Dp) {
+private fun NobodyPanel(maxHeight: Dp, watchers: () -> Unit) {
     val route = LocalRoute.current
+    val count = LocalModel.current.watcherCount
     Panel(
         maxHeight,
         buttons = {
-            BigButton(say("Aggiungi una persona", "Add a person"), Modifier.fillMaxWidth().padding(top = 18.dp), Icons.addPerson, Kind.LAMP) {
-                route.pairing = PairingStart.MY_CODE
+            Column(Modifier.padding(top = 18.dp), Arrangement.spacedBy(10.dp)) {
+                BigButton(say("Aggiungi una persona", "Add a person"), Modifier.fillMaxWidth(), Icons.addPerson, Kind.LAMP) {
+                    route.pairing = PairingStart.MY_CODE
+                }
+                // Removed a moment ago, and the server does not know it yet.
+                if (count > 0) BigButton(watcherCount(count), Modifier.fillMaxWidth(), Icons.eye, Kind.QUIET, onClick = watchers)
             }
         },
     ) {

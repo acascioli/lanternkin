@@ -32,6 +32,33 @@ class MyPlaceTest {
     @Test
     fun aClockMovedBackDoesNotStopTheDot() = assertTrue(fix(40f, 0).replacesOnMap(fix(5f, 3_600_000)))
 
+    @Test
+    fun onTheMoveAPositionGetsOldInFiveMinutes() {
+        assertFalse(isMyPlaceOld(300_000, wasOld = false, isMoving = true, hasJustStopped = false))
+        assertTrue(isMyPlaceOld(301_000, wasOld = false, isMoving = true, hasJustStopped = false))
+    }
+
+    /** At home the last position stays true for hours. */
+    @Test
+    fun whileStillItDoesNotGetOld() =
+        assertFalse(isMyPlaceOld(36_000_000, wasOld = false, isMoving = false, hasJustStopped = false))
+
+    /** In a tunnel the trip ends for lack of signal: the place is still the one before the tunnel. */
+    @Test
+    fun stoppingWithoutASignalDoesNotMakeItTrueAgain() {
+        assertTrue(isMyPlaceOld(301_000, wasOld = true, isMoving = false, hasJustStopped = true))
+        assertTrue(isMyPlaceOld(290_000, wasOld = false, isMoving = false, hasJustStopped = true))
+        assertTrue(isMyPlaceOld(900_000, wasOld = true, isMoving = false, hasJustStopped = false))
+    }
+
+    @Test
+    fun aNewPositionIsNeverOld() {
+        assertFalse(isMyPlaceOld(0, wasOld = true, isMoving = true, hasJustStopped = false))
+        assertFalse(isMyPlaceOld(5_000, wasOld = false, isMoving = false, hasJustStopped = true))
+        // The clock of the phone was moved back.
+        assertFalse(isMyPlaceOld(-3_600_000, wasOld = true, isMoving = true, hasJustStopped = false))
+    }
+
     /** Rows are east, north and up; columns are the right side, the top and the screen of the phone. */
     @Test
     fun aPhoneLyingFlatPointsWithItsTop() {

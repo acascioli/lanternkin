@@ -51,7 +51,11 @@ val Pin.ground: Dp get() = if (isMe || figure == null) height / 2 else Miniature
 /** The lamp or the figure, with its name. It has the room of [PIN_WIDTH] and [PIN_HEIGHT]. */
 @Composable
 fun PinLabel(pin: Pin, compass: Compass, select: () -> Unit) {
-    val label = if (pin.isMe) say("La tua posizione", "Your location") else "${pin.name}. ${pin.sentence}"
+    val label = when {
+        !pin.isMe -> "${pin.name}. ${pin.sentence}"
+        pin.isLit -> say("La tua posizione", "Your location")
+        else -> say("La tua ultima posizione", "Your last location")
+    }
     Column(
         Modifier.clearAndSetSemantics {
             contentDescription = label
@@ -63,7 +67,10 @@ fun PinLabel(pin: Pin, compass: Compass, select: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when {
-            pin.isMe -> Box(Modifier.facing(compass).size(DOT).shadow(2.dp, CircleShape).background(Color.White, CircleShape).padding(3.dp).background(MINE, CircleShape))
+            pin.isMe -> Box(
+                (if (pin.isLit) Modifier.facing(compass) else Modifier).size(DOT).shadow(2.dp, CircleShape).background(Color.White, CircleShape)
+                    .padding(3.dp).background(if (pin.isLit) MINE else theme.off, CircleShape),
+            )
             pin.figure != null -> Miniature(pin.figure, pin.isLit, FIGURE)
             else -> Lamp(pin.name.initial, pin.isLit, Modifier.shadow(2.dp, CircleShape), LAMP, isOnMap = true)
         }

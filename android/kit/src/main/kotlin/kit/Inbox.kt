@@ -11,6 +11,7 @@ import message.PositionMessage
 import java.io.File
 import java.io.IOException
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
  * Reads the positions of the others and keeps the last good one of each.
@@ -96,7 +97,12 @@ class Inbox(
 
     /** Returns what is wrong with the box, if anything. */
     private fun update(person: Person, peer: Snapshot.Peer?, me: Identity): MessageError? {
-        var next = person.copy(status = peer?.status, hasAgreed = person.hasAgreed || peer != null)
+        // They had stopped, and agree again: the answer to the new pairing may have been lost.
+        val agreesAgain = person.hasAgreed && person.status == null && peer != null
+        var next = person.copy(
+            since = if (agreesAgain) date().truncatedTo(ChronoUnit.MILLIS) else person.since,
+            status = peer?.status, hasAgreed = person.hasAgreed || peer != null,
+        )
         var problem: MessageError? = null
         if (peer != null && peer.status.state == SharingState.ACTIVE) {
             val last = person.last
@@ -121,8 +127,8 @@ class Inbox(
             // Only what was read: the card may have changed in the meantime.
             accounts.people.change(person.id) {
                 it.copy(
-                    status = next.status, hasAgreed = next.hasAgreed, last = next.last, lastCounter = next.lastCounter,
-                    figureNumber = next.figureNumber,
+                    since = next.since, status = next.status, hasAgreed = next.hasAgreed, last = next.last,
+                    lastCounter = next.lastCounter, figureNumber = next.figureNumber,
                 )
             }
         }

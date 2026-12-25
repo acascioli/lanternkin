@@ -25,6 +25,7 @@ import engine.PositionWanted
 import engine.SendReason
 import engine.SensingPlan
 import engine.Started
+import kit.isMyPlaceOld
 import kit.replacesOnMap
 import java.io.File
 import java.util.Locale
@@ -40,6 +41,10 @@ class Tracker(private val context: Context, folder: File) {
 
     /** My last position, for the map. It stays on this phone. */
     var myFix by mutableStateOf<Fix?>(null)
+        private set
+
+    /** It may no longer be where I am. */
+    var isMyFixOld by mutableStateOf(false)
         private set
     var isRunning = false
         private set
@@ -134,6 +139,7 @@ class Tracker(private val context: Context, folder: File) {
         val before = state
         val outcome = engine.apply(event)
         state = outcome.state
+        if (state == EngineState.STILL && before != EngineState.STILL) checkMyFix(hasJustStopped = true)
 
         // With the map open they arrive every few seconds: one line in thirty is enough, unless something changed.
         val now = sinceBoot()
@@ -152,6 +158,13 @@ class Tracker(private val context: Context, folder: File) {
         val fix = outcome.fix
         if (reason == null || fix == null) return hold.release()
         send(fix, reason, state == EngineState.MOVING, hold::release)
+    }
+
+    /** Called also as time passes: without new positions nothing else would tell. */
+    fun checkMyFix(hasJustStopped: Boolean = false) {
+        isMyFixOld = myFix?.let {
+            isMyPlaceOld(System.currentTimeMillis() - it.atMs, isMyFixOld, state == EngineState.MOVING, hasJustStopped)
+        } == true
     }
 
     private fun reconcile(plan: SensingPlan) {
@@ -175,6 +188,7 @@ class Tracker(private val context: Context, folder: File) {
             myFix = fix
             compass.place = fix
         }
+        checkMyFix()
         handle(
             FixReceived(sinceBoot(), fix), "fix", DetailKey.SOURCE to fix.source.name,
             DetailKey.ACCURACY to "%.0f".format(Locale.ROOT, fix.accuracyM), age,

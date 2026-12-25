@@ -81,6 +81,8 @@ public final class Inbox: Sendable {
         var next = person
         next.status = peer?.status
         next.hasAgreed = person.hasAgreed || peer != nil
+        // They had stopped, and agree again: the answer to the new pairing may have been lost.
+        if person.hasAgreed, person.status == nil, peer != nil { next.since = date() }
         var problem: MessageError?
         if let peer, peer.status.state == .active {
             if let box = peer.box, let receivedAt = peer.receivedAt {
@@ -102,6 +104,7 @@ public final class Inbox: Sendable {
         }
         if next != person {
             try accounts.people.change(person.id) { [next] in
+                $0.since = next.since
                 $0.status = next.status
                 $0.hasAgreed = next.hasAgreed
                 $0.last = next.last

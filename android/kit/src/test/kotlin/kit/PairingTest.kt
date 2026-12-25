@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import message.Contact
 import message.DeviceId
 import message.Identity
+import java.time.Instant
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,6 +94,61 @@ class PairingTest {
         server.answer(confirming(hisId), reply(200, """{"active":false}"""))
         pairing.confirm(marco)
         assertEquals(false, store.people[hisId]?.hasAgreed)
+    }
+
+    /** "Who sees me" says since when: not since before they had stopped. */
+    @Test
+    fun pairingAgainAfterAnInterruptionStartsANewTime() = runBlocking {
+        val (pairing, store) = registered()
+        for (agreesAtOnce in listOf(true, false)) {
+            store.people.put(Person(marco, Instant.ofEpochSecond(1_000), lastCounter = 9, hasAgreed = true))
+            server.answer(confirming(hisId), reply(200, "{\"active\":$agreesAtOnce}"))
+            pairing.confirm(marco)
+            assertTrue(store.people[hisId]!!.since > Instant.now().minusSeconds(60))
+            assertEquals(9, store.people[hisId]!!.lastCounter)
+        }
+    }
+
+    /** Who never agreed has never seen me: removing them must not add somebody to "Who sees me". */
+    @Test
+    fun onlyWhoSawMeIsStillCounted() = runBlocking {
+        val (_, store) = registered()
+        val luca = somebody()
+        store.people.put(Person(marco, Instant.now(), status = PeerStatus(SharingState.ACTIVE, since = 5), hasAgreed = true))
+        store.people.put(Person(luca, Instant.now()))
+        store.people.revoke(luca.contact.id)
+        assertEquals(0, store.people.revokedWatchers)
+        store.people.revoke(hisId)
+        assertEquals(1, store.people.revokedWatchers)
+        // It is still so after a restart.
+        val next = phone.launch()
+        ready(next)
+        assertEquals(1, next.people.revokedWatchers)
+        assertEquals(listOf(luca.contact.id, hisId), next.people.revoked)
+        store.people.forget(hisId)
+        assertEquals(0, store.people.revokedWatchers)
+    }
+
+    /** While this phone is paused it does not learn that they had stopped: only this answer tells. */
+    @Test
+    fun anInterruptionDuringMyPauseStartsANewTime() = runBlocking {
+        val (pairing, store) = registered()
+        store.people.put(Person(marco, Instant.ofEpochSecond(1_000), status = PeerStatus(SharingState.ACTIVE, since = 5), hasAgreed = true))
+        server.answer(confirming(hisId), reply(200, """{"active":false}"""))
+        pairing.confirm(marco)
+        assertTrue(store.people[hisId]!!.since > Instant.now().minusSeconds(60))
+    }
+
+    /** Reading the code once more, while they still have to agree or while all is well, changes nothing. */
+    @Test
+    fun confirmingWithoutAnInterruptionKeepsTheTime() = runBlocking {
+        val since = Instant.ofEpochSecond(1_000)
+        val (pairing, store) = registered()
+        for (status in listOf(null, PeerStatus(SharingState.PAUSED, since = 5))) {
+            store.people.put(Person(marco, since, status = status, hasAgreed = status != null))
+            pairing.confirm(marco)
+            assertEquals(since, store.people[hisId]!!.since)
+        }
     }
 
     @Test

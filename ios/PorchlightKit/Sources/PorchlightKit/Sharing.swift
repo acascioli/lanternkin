@@ -78,6 +78,8 @@ public actor Sharing {
         var declared: Goal?
         var lastSentAt: Date?
         var lastReason: String?
+        /// A position has left this phone, even if no answer came back: the server may have it. Nil means no.
+        var hasTried: Bool?
     }
 
     private static let firstWait: TimeInterval = 30
@@ -211,7 +213,8 @@ public actor Sharing {
         status.problem = problem
         status.notShared = notShared
         if case .paused(let until) = goal { status.pausedUntil = until }
-        status.mayStillBeVisible = goal != .active && memory.declared != goal && memory.lastSentAt != nil
+        let mayHaveArrived = memory.hasTried == true || memory.lastSentAt != nil
+        status.mayStillBeVisible = goal != .active && memory.declared != goal && mayHaveArrived
         return status
     }
 
@@ -328,6 +331,7 @@ public actor Sharing {
             if pending?.id == item.id { pending = nil }
             return
         }
+        if memory.hasTried != true { remember { $0.hasTried = true } }
         notShared = Set(try await travel(.position(item.reason)) { [boxes] client in try await client.send(boxes, order: order) })
         if pending?.id == item.id { pending = nil }
         latest = item

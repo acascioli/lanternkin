@@ -347,7 +347,7 @@ private final class PinView: MLNAnnotationView {
             PinLabel(pin: pin)
                 // Behind, so that it takes no room and stays under the name.
                 .background(alignment: .top) {
-                    if pin.who == .me, let compass { FacingCone(compass: compass, dotSize: PinLabel.dot) }
+                    if pin.who == .me, pin.isLit, let compass { FacingCone(compass: compass, dotSize: PinLabel.dot) }
                 }
                 .environment(\.theme, theme)
         }.margins(.all, 0)
@@ -364,7 +364,13 @@ private final class PinView: MLNAnnotationView {
         content?.frame = bounds
         isEnabled = pin.who != .me
         isAccessibilityElement = true
-        accessibilityLabel = pin.who == .me ? say("La tua posizione", "Your location") : "\(pin.name). \(pin.sentence)"
+        accessibilityLabel = if pin.who != .me {
+            "\(pin.name). \(pin.sentence)"
+        } else if pin.isLit {
+            say("La tua posizione", "Your location")
+        } else {
+            say("La tua ultima posizione", "Your last location")
+        }
         accessibilityTraits = pin.who == .me ? .staticText : .button
         place()
     }
@@ -408,7 +414,7 @@ private struct PinLabel: View {
     var body: some View {
         VStack(spacing: pin.figure == nil ? 4 : 1) {
             if pin.who == .me {
-                Circle().fill(Color.hex(0x17508F)).stroke(.white, lineWidth: 3).frame(width: Self.dot - 3, height: Self.dot - 3).padding(1.5)
+                Circle().fill(pin.isLit ? Color.hex(0x17508F) : theme.off).stroke(.white, lineWidth: 3).frame(width: Self.dot - 3, height: Self.dot - 3).padding(1.5)
             } else if let figure = pin.figure {
                 Miniature(figure: figure, isLit: pin.isLit, width: Self.figure)
             } else {

@@ -347,6 +347,47 @@ private func at(_ meters: Double, accuracy: Double = 20) -> Fix {
         #expect(engine.apply(.fix(at(320)), at: 6).send == nil)
     }
 
+    /// With the approximate location the others see a circle of 2 km: they must not look at it until the next signal.
+    @Test mutating func aGoodPositionReplacesAPoorOneWhileStill() {
+        _ = engine.apply(.woke(.launch), at: 0)
+        #expect(engine.apply(.fix(at(0, accuracy: 2_000)), at: 0).send == .start)
+        let better = engine.apply(.fix(at(300)), at: 60)
+        #expect(better.send == .start)
+        #expect(better.state == .still)
+        #expect(better.fix == at(300))
+        #expect(better.plan.zone == at(300))
+        #expect(engine.apply(.fix(at(300)), at: 61).send == nil)
+    }
+
+    /// Measured from the poor one, nothing under 2 km would look like a departure.
+    @Test mutating func aGoodPositionTakesThePlaceOfAPoorAnchor() {
+        _ = engine.apply(.woke(.launch), at: 0)
+        _ = engine.apply(.fix(at(0, accuracy: 2_000)), at: 0)
+        _ = engine.apply(.fix(at(300)), at: 60)
+        #expect(engine.apply(.fix(at(900)), at: 120).send == .departure)
+    }
+
+    /// One send is enough: the signal that was asked for has just left.
+    @Test mutating func theBetterPositionAnswersThePeriodicSignal() {
+        _ = engine.apply(.woke(.launch), at: 0)
+        _ = engine.apply(.fix(at(0, accuracy: 2_000)), at: 0)
+        _ = engine.apply(.heartbeat, at: 60)
+        #expect(engine.apply(.fix(at(300)), at: 61).send == .start)
+        #expect(engine.apply(.fix(at(300)), at: 62).send == nil)
+    }
+
+    /// The first position after a signal is often a rough one: the good one that follows must not be lost.
+    @Test mutating func aGoodPositionFollowsAPoorSignal() {
+        settle()
+        _ = engine.apply(.heartbeat, at: 60)
+        #expect(engine.apply(.fix(at(0, accuracy: 1_500)), at: 61).send == .heartbeat)
+        let better = engine.apply(.fix(at(5)), at: 62)
+        #expect(better.send == .heartbeat)
+        #expect(better.fix == at(5))
+        #expect(better.state == .still)
+        #expect(engine.apply(.fix(at(5)), at: 63).send == nil)
+    }
+
     @Test mutating func arrivalUsesTheLastGoodPosition() {
         depart()
         _ = engine.apply(.fix(at(1_000)), at: minute)

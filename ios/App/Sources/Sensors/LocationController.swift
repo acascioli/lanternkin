@@ -15,6 +15,8 @@ final class LocationController: NSObject {
     private(set) var hasAskedAlways: Bool
     /// My last position, for the map. It stays on this phone.
     private(set) var myFix: Fix?
+    /// It may no longer be where I am.
+    private(set) var isMyFixOld = false
     /// False without an account: there is nobody to tell where this phone is, so no sensor works.
     var isNeeded = false {
         didSet {
@@ -147,6 +149,7 @@ final class LocationController: NSObject {
         let before = state
         let outcome = engine.apply(event, at: now)
         state = outcome.state
+        if state == .still, before != .still { checkMyFix(hasJustStopped: true) }
 
         // Updates can arrive every second: a line every 30 s is enough, unless something changed.
         if type != "fix" || outcome.send != nil || state != before || now - lastFixLine >= 30 {
@@ -256,9 +259,18 @@ final class LocationController: NSObject {
             accuracyM: location.horizontalAccuracy, at: location.timestamp
         )
         myFix = fix
+        checkMyFix()
         handle(.fix(fix), "fix", [
             (.accuracy, String(format: "%.0f", location.horizontalAccuracy)), (.age, String(format: "%.0f", age)),
         ])
+    }
+
+    /// Called also as time passes: without new positions nothing else would tell.
+    func checkMyFix(hasJustStopped: Bool = false) {
+        let isOld = myFix.map {
+            isMyPlaceOld(age: -$0.at.timeIntervalSinceNow, wasOld: isMyFixOld, isMoving: state == .moving, hasJustStopped: hasJustStopped)
+        } ?? false
+        if isOld != isMyFixOld { isMyFixOld = isOld }
     }
 
     private func woke(_ cause: WakeCause) {

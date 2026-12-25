@@ -57,6 +57,8 @@ class PeopleStore(folder: File) {
         val people: List<Person> = emptyList(),
         /** Removed here, and still to be removed from the server. */
         val revoked: List<DeviceId> = emptyList(),
+        /** Those of them who never saw me. */
+        val neverSawMe: List<DeviceId> = emptyList(),
     )
 
     private val file = File(folder, "people.json")
@@ -77,15 +79,22 @@ class PeopleStore(folder: File) {
 
     /** Removes somebody at once, and remembers to tell the server. */
     internal fun revoke(id: DeviceId) = update { book ->
-        if (book.people.none { it.id == id }) return@update book
-        book.copy(people = book.people.filter { it.id != id }, revoked = book.revoked + id)
+        val person = book.people.firstOrNull { it.id == id } ?: return@update book
+        book.copy(
+            people = book.people - person, revoked = book.revoked + id,
+            // Without an agreement of both, the server gave them nothing.
+            neverSawMe = if (person.status == null) book.neverSawMe + id else book.neverSawMe,
+        )
     }
 
     /** People removed whom the server does not know about yet. */
     val revoked: List<DeviceId> @Synchronized get() = book?.revoked.orEmpty()
 
+    /** How many of them may still see my last position. */
+    val revokedWatchers: Int @Synchronized get() = book?.run { revoked.count { it !in neverSawMe } } ?: 0
+
     /** The server knows: nothing is left of them. */
-    internal fun forget(id: DeviceId) = update { it.copy(revoked = it.revoked - id) }
+    internal fun forget(id: DeviceId) = update { it.copy(revoked = it.revoked - id, neverSawMe = it.neverSawMe - id) }
 
     /** Does nothing when the person is no longer there. */
     fun change(id: DeviceId, change: (Person) -> Person) =
@@ -132,10 +141,17 @@ class PeopleStore(folder: File) {
     // MARK: How it is written
 
     @Serializable
-    private class StoredBook(val owner: String, val people: List<StoredPerson>, val revoked: List<String>) {
-        constructor(book: Book) : this(book.owner.hex, book.people.map(::StoredPerson), book.revoked.map { it.hex })
+    private class StoredBook(
+        val owner: String, val people: List<StoredPerson>, val revoked: List<String>,
+        /** Missing in the files of earlier versions. */
+        val neverSawMe: List<String> = emptyList(),
+    ) {
+        constructor(book: Book) :
+            this(book.owner.hex, book.people.map(::StoredPerson), book.revoked.map { it.hex }, book.neverSawMe.map { it.hex })
 
-        fun toBook() = Book(owner.toDeviceId(), people.map { it.toPerson() }, revoked.map { it.toDeviceId() })
+        fun toBook() = Book(
+            owner.toDeviceId(), people.map { it.toPerson() }, revoked.map { it.toDeviceId() }, neverSawMe.map { it.toDeviceId() },
+        )
     }
 
     @Serializable

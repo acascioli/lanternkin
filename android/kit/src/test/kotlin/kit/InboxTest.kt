@@ -90,6 +90,24 @@ class InboxTest {
 
     private fun presence(inbox: Inbox = this.inbox) = inbox.presence(reader.person)
 
+    /** Also when the answer to the new pairing was lost, and only the positions say that they agree again. */
+    @Test
+    fun agreeingAgainStartsANewTime() = runBlocking {
+        val first = Instant.ofEpochSecond(1_000)
+        reader.store.people.change(reader.marco.id) { it.copy(since = first) }
+        repeat(2) {
+            reader.answer(peer = reader.active(null))
+            inbox.refresh()
+            assertEquals(first, reader.person.since)
+        }
+        reader.answer(peer = null)
+        inbox.refresh()
+        assertEquals(first, reader.person.since)
+        reader.answer(peer = reader.active(null))
+        inbox.refresh()
+        assertEquals(reader.date, reader.person.since)
+    }
+
     @Test
     fun positionIsReadAndKept() = runBlocking {
         val sent = position(counter = 5)

@@ -79,13 +79,16 @@ public struct Pairing: Sendable {
 
         let active = try await server(account) { client throws(ServerError) in try await client.confirm(id) }
         try stored {
-            var person = Person(card: card, since: accounts.people[id]?.since ?? .now)
-            if let before = accounts.people[id] {
+            let before = accounts.people[id]
+            // They had agreed and then stopped: the time starts again. During my own pause only this answer tells.
+            let wasInterrupted = before?.hasAgreed == true && (before?.status == nil || !active)
+            var person = Person(card: card, since: wasInterrupted ? .now : before?.since ?? .now)
+            if let before {
                 person.lastCounter = before.lastCounter
                 person.last = before.last
             }
             if active {
-                person.status = accounts.people[id]?.status ?? Snapshot.Status(state: .active, since: 0)
+                person.status = before?.status ?? Snapshot.Status(state: .active, since: 0)
                 person.hasAgreed = true
             }
             try accounts.people.put(person)

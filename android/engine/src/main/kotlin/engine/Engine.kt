@@ -99,6 +99,8 @@ class Engine(val thresholds: Thresholds = Thresholds()) {
             // The others are looking at a wide circle, and a departure would be measured from it.
             isPoor(anchor) && !isPoor(fix) -> { setReference(now, fix); sent(SendReason.START, now, fix) }
             isWanted || now - lastSentAtMs >= thresholds.hourlyMs -> sent(SendReason.HOURLY, now, fix)
+            // A periodic signal, or an answer, may have left with a poor position too.
+            lastSent?.let(::isPoor) == true && !isPoor(fix) -> sent(SendReason.HOURLY, now, fix)
             else -> null
         }
     }

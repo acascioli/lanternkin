@@ -96,7 +96,7 @@ public struct Wording: Sendable {
     }
 
     /// The eighth and the eleventh begin with a vowel, in Italian.
-    private func elided(_ date: Date, _ plain: String, _ vowel: String) -> String {
+    fileprivate func elided(_ date: Date, _ plain: String, _ vowel: String) -> String {
         [8, 11].contains(calendar.component(.day, from: date)) ? vowel : plain
     }
 }
@@ -176,7 +176,7 @@ public struct PersonStatus: Equatable, Sendable {
         switch words.distance(date) {
         case 0: language("segnale " + words.withHour("dell", date), "signal from " + words.hour(date))
         case -1: language("segnale di ", "signal from ") + words.at(date)
-        default: language("segnale del ", "signal from ") + words.day(date)
+        default: language("segnale " + words.elided(date, "del ", "dell'"), "signal from ") + words.day(date)
         }
     }
 

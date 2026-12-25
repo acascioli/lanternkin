@@ -358,6 +358,28 @@ private let positions = "PUT /v1/positions", status = "PUT /v1/status"
         #expect(await again.status.mayStillBeVisible == false)
     }
 
+    /// The server has it, even if its answer never came back.
+    @Test func firstPositionWithoutAnswerMayBeVisible() async throws {
+        let setup = try Setup()
+        let sharing = setup.sharing()
+        setup.server.answer(positions, .lost)
+        _ = await sharing.submit(setup.fix(), .start, isMoving: false, battery: 1)
+        #expect(await sharing.status.lastSentAt == nil)
+        setup.server.isOffline = true
+        try await sharing.startPause(until: setup.date + 600)
+        #expect(await sharing.status.mayStillBeVisible)
+        #expect(await setup.sharing().status.mayStillBeVisible)
+    }
+
+    /// Version 0.8 did not write whether it had tried: its file must still be read.
+    @Test func theFileOfAnEarlierVersionIsRead() async throws {
+        let setup = try Setup()
+        let sentAt = Date(timeIntervalSince1970: 9_000)
+        let file = #"{"lastSentAt":\#(sentAt.timeIntervalSinceReferenceDate),"lastReason":"arrival"}"#
+        try Data(file.utf8).write(to: setup.phone.folder.appending(path: "sharing.json"))
+        #expect(await setup.sharing().status.lastSentAt == sentAt)
+    }
+
     @Test func nothingIsVisibleBeforeTheFirstPosition() async throws {
         let setup = try Setup()
         let sharing = setup.sharing()

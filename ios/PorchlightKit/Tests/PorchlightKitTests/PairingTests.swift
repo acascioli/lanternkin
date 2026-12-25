@@ -161,6 +161,88 @@ private let firstCode = PairingCode.first(server: testServer, invite: invite).te
         #expect(store.people[marco.contact.id]?.hasAgreed == false)
     }
 
+    /// "Who sees me" says since when: not since before they had stopped.
+    @Test(arguments: [true, false])
+    func pairingAgainAfterAnInterruptionStartsANewTime(agreesAtOnce: Bool) async throws {
+        let (pairing, store) = try await registeredPairing()
+        let marco = somebody()
+        let id = marco.contact.id
+        var old = Person(card: marco, since: Date(timeIntervalSince1970: 1_000))
+        old.lastCounter = 9
+        old.hasAgreed = true
+        try store.people.put(old)
+        server.answer("POST /v1/shares/\(id.hex)/confirm", .status(200, #"{"active":\#(agreesAtOnce)}"#))
+        _ = try await pairing.confirm(marco)
+        #expect(try #require(store.people[id]).since > Date.now - 60)
+        #expect(store.people[id]?.lastCounter == 9)
+    }
+
+    /// Who never agreed has never seen me: removing them must not add somebody to "Who sees me".
+    @Test func onlyWhoSawMeIsStillCounted() async throws {
+        let (_, store) = try await registeredPairing()
+        let (marco, luca) = (somebody("Marco"), somebody("Luca"))
+        var watcher = Person(card: marco, since: .now)
+        watcher.hasAgreed = true
+        watcher.status = Snapshot.Status(state: .active, since: 5)
+        try store.people.put(watcher)
+        try store.people.put(Person(card: luca, since: .now))
+        try store.people.revoke(luca.contact.id)
+        #expect(store.people.revokedWatchers == 0)
+        try store.people.revoke(marco.contact.id)
+        #expect(store.people.revokedWatchers == 1)
+        #expect(store.people.revoked == [luca.contact.id, marco.contact.id])
+        try store.people.forget(marco.contact.id)
+        #expect(store.people.revokedWatchers == 0)
+        try store.people.forget(luca.contact.id)
+        #expect(store.people.revoked.isEmpty)
+    }
+
+    /// Version 0.8 did not write who had seen me: until the server knows, better one too many.
+    @Test func removedPeopleOfAnEarlierVersionAreCounted() async throws {
+        let phone = Phone()
+        let store = phone.launch()
+        _ = try store.create(server: testServer, name: "Anna")
+        let luca = somebody("Luca")
+        try store.people.put(Person(card: luca, since: .now))
+        try store.people.revoke(luca.contact.id)
+        var file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: phone.peopleFile)) as? [String: Any])
+        #expect(file.removeValue(forKey: "neverSawMe") != nil)
+        try JSONSerialization.data(withJSONObject: file).write(to: phone.peopleFile)
+        let next = phone.launch()
+        _ = try ready(next)
+        #expect(next.people.revokedWatchers == 1)
+    }
+
+    /// While this phone is paused it does not learn that they had stopped: only this answer tells.
+    @Test func anInterruptionDuringMyPauseStartsANewTime() async throws {
+        let (pairing, store) = try await registeredPairing()
+        let marco = somebody()
+        let id = marco.contact.id
+        var old = Person(card: marco, since: Date(timeIntervalSince1970: 1_000))
+        old.hasAgreed = true
+        old.status = Snapshot.Status(state: .active, since: 5)
+        try store.people.put(old)
+        server.answer("POST /v1/shares/\(id.hex)/confirm", .status(200, #"{"active":false}"#))
+        _ = try await pairing.confirm(marco)
+        #expect(try #require(store.people[id]).since > Date.now - 60)
+    }
+
+    /// Reading the code once more, while they still have to agree or while all is well, changes nothing.
+    @Test(arguments: [true, false])
+    func confirmingWithoutAnInterruptionKeepsTheTime(sharing: Bool) async throws {
+        let (pairing, store) = try await registeredPairing()
+        let marco = somebody()
+        let since = Date(timeIntervalSince1970: 1_000)
+        var person = Person(card: marco, since: since)
+        if sharing {
+            person.hasAgreed = true
+            person.status = Snapshot.Status(state: .paused, since: 5)
+        }
+        try store.people.put(person)
+        _ = try await pairing.confirm(marco)
+        #expect(store.people[marco.contact.id]?.since == since)
+    }
+
     /// While this phone is paused or blocked, the positions say nothing about the others.
     @Test func agreementIsReadAlsoWhileHidden() async throws {
         let (pairing, _) = try await registeredPairing()

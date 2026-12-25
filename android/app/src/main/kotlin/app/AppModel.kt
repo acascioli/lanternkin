@@ -463,7 +463,7 @@ class AppModel(private val context: Context) {
         val now = Instant.now()
         val words = Words.at(now)
         val before = watcherCount
-        goodbyes = accounts.people.revoked.size
+        goodbyes = accounts.people.revokedWatchers
         people = accounts.people.all.map { person ->
             val presence = inbox.presence(person)
             PersonRow(
@@ -472,6 +472,7 @@ class AppModel(private val context: Context) {
             )
         }
         asks = asks.filter { (id, asking) -> row(id)?.let { it.presence.canBeAsked && !asking.isAnsweredBy(it.person.last) } == true }
+        tracker.checkMyFix()
         if (watcherCount != before) notices.refreshOngoing()
     }
 
@@ -635,6 +636,7 @@ class AppModel(private val context: Context) {
         asks = emptyMap()
         startsOver = false
         hasGoodbyes = false
+        goodbyes = 0
         stoppedSince = null
         myName = ""
         myFigure = null

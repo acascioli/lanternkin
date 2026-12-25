@@ -52,6 +52,8 @@ final class AppModel {
     private(set) var isTellingServer = false
     /// Somebody was removed, and the server has not heard of it.
     private(set) var hasGoodbyes = false
+    /// How many were removed here and can still see the last position.
+    private var goodbyes = 0
     /// Something was here before and could not be used: a new installation, or another phone.
     private(set) var startsOver = false
     private(set) var notifications = NotificationAccess.notAsked
@@ -269,6 +271,9 @@ final class AppModel {
     /// Those who really see me: they agreed, and have not stopped.
     var watchers: [PersonRow] { people.filter { $0.person.status != nil } }
 
+    /// With whoever was removed, until the server knows it.
+    var watcherCount: Int { watchers.count + goodbyes }
+
     func row(_ id: DeviceID) -> PersonRow? { people.first { $0.id == id } }
 
     /// Asks the server now, without leaving it to the next round.
@@ -317,6 +322,8 @@ final class AppModel {
             )
         }
         if rows != people { people = rows }
+        countGoodbyes()
+        location.checkMyFix()
         let open = asks.filter { id, asking in
             rows.contains { $0.id == id && $0.presence.canBeAsked && !asking.isAnswered(by: $0.person.last) }
         }
@@ -345,8 +352,15 @@ final class AppModel {
 
     private func sayGoodbyes() async {
         try? await pairing.finishRevocations()
-        let isWaiting = !accounts.people.revoked.isEmpty
+        countGoodbyes()
+        // Not before: the server usually answers at once, and there is nothing to warn about.
+        let isWaiting = goodbyes > 0
         if hasGoodbyes != isWaiting { hasGoodbyes = isWaiting }
+    }
+
+    private func countGoodbyes() {
+        let count = accounts.people.revokedWatchers
+        if goodbyes != count { goodbyes = count }
     }
 
     func tryAgainNow() {
@@ -551,7 +565,7 @@ final class AppModel {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         for key in ["draftName", "pausedSince", "skipsNotifications"] { UserDefaults.standard.removeObject(forKey: key) }
         (hasSkippedNotifications, pausedSince, readingProblem, asks) = (false, nil, nil, [:])
-        (isWakeTokenSent, startsOver, hasGoodbyes, myName, myFigure, myCode) = (false, false, false, "", nil, "")
+        (isWakeTokenSent, startsOver, hasGoodbyes, goodbyes, myName, myFigure, myCode) = (false, false, false, 0, "", nil, "")
         try? pause.setEnd(nil)
         lock.erase()
         outage.worked()

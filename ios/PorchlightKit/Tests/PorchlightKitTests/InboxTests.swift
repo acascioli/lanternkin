@@ -61,6 +61,25 @@ private final class Reader: Sendable {
 }
 
 @Suite struct InboxTests {
+    /// Also when the answer to the new pairing was lost, and only the positions say that they agree again.
+    @Test func agreeingAgainStartsANewTime() async throws {
+        let reader = try Reader()
+        let first = Date(timeIntervalSince1970: 1_000)
+        try reader.store.people.put(Person(card: reader.person.card, since: first))
+        let inbox = reader.inbox()
+        for _ in 1...2 {
+            reader.answer(peer: reader.active(nil))
+            try await inbox.refresh()
+            #expect(reader.person.since == first)
+        }
+        reader.answer(peer: nil)
+        try await inbox.refresh()
+        #expect(reader.person.since == first)
+        reader.answer(peer: reader.active(nil))
+        try await inbox.refresh()
+        #expect(reader.person.since == reader.date)
+    }
+
     @Test func positionIsReadAndKept() async throws {
         let reader = try Reader()
         let sent = position(counter: 5)
@@ -345,6 +364,8 @@ private final class Reader: Sendable {
         let still = status(.live(seen: date(12, 14, 5)))
         #expect([still.title, still.time, still.sentence] == ["In sosta", "14:05", "In sosta, segnale delle 14:05"])
         #expect(status(.live(seen: date(12, 1, 5))).sentence == "In sosta, segnale dell'1:05")
+        #expect(status(.live(seen: date(8, 22, 10))).sentence == "In sosta, segnale dell'8 gennaio")
+        #expect(status(.live(seen: date(9, 22, 10))).sentence == "In sosta, segnale del 9 gennaio")
         #expect(status(.live(seen: date(11, 22, 10))).time == "ieri alle 22:10")
         #expect(status(.live(seen: date(11, 22, 10))).facts[0] == .init(label: "Posizione di", value: "ieri alle 22:10"))
     }

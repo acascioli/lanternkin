@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(ThemeStore.self) private var themes
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var phase
+    let showMap: () -> Void
     @State private var isPairing = false
     @State private var isLeaving = false
     @State private var hasFailed = false
@@ -82,11 +83,11 @@ struct SettingsView: View {
                 divider
                 Button(action: changeNotifications) { row(say("Avvisi", "Notifications"), model.notifications.text) }
                 divider
-                NavigationLink { StatusView() } label: {
+                NavigationLink { StatusView(showMap: showMap) } label: {
                     row(say("Stato dell'app", "App status"), troubleCount, hasDot: !model.troubles.isEmpty)
                 }
                 divider
-                NavigationLink { WatchersView() } label: { row(say("Chi mi vede", "Who sees me"), watcherCount) }
+                NavigationLink { WatchersView(showMap: showMap) } label: { row(say("Chi mi vede", "Who sees me"), watcherCount) }
                 divider
                 Button { isPairing = true } label: { row(say("Aggiungi una persona", "Add a person"), "") }
                 divider
@@ -118,7 +119,7 @@ struct SettingsView: View {
                 "Nobody will see you any more and you will see nobody. Lanternkin is emptied and your locations are removed from the server. To start again you need a code once more, in person."
             ))
         }
-        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .myCode, name: model.myName).themed() }
+        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .myCode, name: model.myName, showMap: showMap).themed() }
     }
 
     /// An app that is no longer on the phone is not a choice.
@@ -233,7 +234,7 @@ struct SettingsView: View {
 
     private var watcherCount: String {
         if model.isHidden, !model.sharingStatus.mayStillBeVisible { return say("Adesso nessuno", "Nobody now") }
-        let count = model.watchers.count
+        let count = model.watcherCount
         return switch count {
         case 0: say("Nessuno", "Nobody")
         case 1: say("1 persona", "1 person")
@@ -306,6 +307,7 @@ struct StatusView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var textSize
+    let showMap: () -> Void
     @State private var isPairing = false
     @State private var journal: URL?
 
@@ -334,7 +336,7 @@ struct StatusView: View {
             if !textSize.isAccessibilitySize { journalNote }
         }
         .onAppear { journal = model.location.journal.export() }
-        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .scan, name: model.myName).themed() }
+        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .scan, name: model.myName, showMap: showMap).themed() }
     }
 
     private var journalNote: some View {
@@ -386,6 +388,7 @@ struct StatusView: View {
 struct WatchersView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    let showMap: () -> Void
     @State private var leaving: PersonRow?
     @State private var hasFailed = false
     @State private var isPairing = false
@@ -453,12 +456,12 @@ struct WatchersView: View {
         } message: { row in
             Text(say("Tu e \(row.name) non vi vedrete più.", "You and \(row.name) will no longer see each other."))
         }
-        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .myCode, name: model.myName).themed() }
+        .fullScreenCover(isPresented: $isPairing) { PairingFlow(start: .myCode, name: model.myName, showMap: showMap).themed() }
     }
 
     private var title: String {
         if model.isHidden, !model.sharingStatus.mayStillBeVisible { return say("Adesso non ti vede nessuno", "Nobody sees you now") }
-        return switch model.watchers.count {
+        return switch model.watcherCount {
         case 0: say("Non ti vede nessuno", "Nobody sees you")
         case 1: say("Ti vede una persona", "One person sees you")
         case let count: say("Ti vedono \(Wording.count(count)) persone", "\(Wording.count(count).capitalized) people see you")

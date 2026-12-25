@@ -21,6 +21,8 @@ struct PairingFlow: View {
     let name: String
     /// Called on closing, when this phone is known to the server.
     var registered: () -> Void = {}
+    /// Leaves the pages between this one and the map, if any.
+    var showMap: () -> Void = {}
     @State private var step: Step?
 
     var body: some View {
@@ -44,7 +46,10 @@ struct PairingFlow: View {
                     step = isActive ? .done(card) : .theirTurn(card)
                 }
             case .done(let card):
-                DoneView(card: card, close: close)
+                DoneView(card: card, close: close) {
+                    showMap()
+                    close()
+                }
             }
         }
         .interactiveDismissDisabled()
@@ -282,6 +287,7 @@ private struct DoneView: View {
     @Environment(AppModel.self) private var model
     let card: PersonCard
     let close: () -> Void
+    let goToMap: () -> Void
 
     private var title: String {
         model.isHidden
@@ -314,7 +320,7 @@ private struct DoneView: View {
                 ))
             }
         } footer: {
-            Button(say("Vai alla mappa", "Go to the map"), action: close).buttonStyle(.big(.lamp))
+            Button(say("Vai alla mappa", "Go to the map"), action: goToMap).buttonStyle(.big(.lamp))
         }
     }
 }

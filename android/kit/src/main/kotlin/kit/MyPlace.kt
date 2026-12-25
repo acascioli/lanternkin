@@ -16,6 +16,16 @@ fun Fix.replacesOnMap(shown: Fix?): Boolean {
 }
 
 /**
+ * Whether my last position, [ageMs] old, may no longer be where I am. [wasOld] is the previous answer:
+ * only a new position changes it back.
+ *
+ * Without a signal a trip is taken as over after some minutes. The phone then says that it is still, but
+ * not where: a tunnel looks the same as a parked car.
+ */
+fun isMyPlaceOld(ageMs: Long, wasOld: Boolean, isMoving: Boolean, hasJustStopped: Boolean): Boolean =
+    ageMs > 60_000 && (wasOld || hasJustStopped || isMoving && ageMs > 5 * 60_000)
+
+/**
  * Degrees clockwise from the north. [rotation] is the matrix of Android, which turns the axes of the
  * phone into east, north and up.
  *

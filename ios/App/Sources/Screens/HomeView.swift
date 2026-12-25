@@ -39,8 +39,8 @@ struct HomeView: View {
             .navigationDestination(for: Screen.self) { screen in
                 Group {
                     switch screen {
-                    case .settings: SettingsView()
-                    case .watchers: WatchersView()
+                    case .settings: SettingsView { path = [] }
+                    case .watchers: WatchersView { path = [] }
                     }
                 }
                 .background(SwipeBack())
@@ -114,7 +114,7 @@ struct HomeView: View {
             )
         }
         if let fix = model.location.myFix {
-            pins.append(Pin(who: .me, name: say("Io", "Me"), figure: nil, lat: fix.lat, lon: fix.lon, accuracyM: fix.accuracyM, isLit: true, sentence: ""))
+            pins.append(Pin(who: .me, name: say("Io", "Me"), figure: nil, lat: fix.lat, lon: fix.lon, accuracyM: fix.accuracyM, isLit: !model.location.isMyFixOld, sentence: ""))
         }
         return pins
     }
@@ -224,7 +224,7 @@ struct HomeView: View {
     }
 
     private var watcherCount: String {
-        let count = model.watchers.count
+        let count = model.watcherCount
         return switch count {
         case 0: say("Non mi vede nessuno", "Nobody sees me")
         case 1: say("Mi vede 1 persona", "1 person sees me")
@@ -243,6 +243,8 @@ struct HomeView: View {
             Button { pairing = .myCode } label: { Label(say("Aggiungi una persona", "Add a person"), systemImage: "person.badge.plus") }
                 .buttonStyle(.big(.lamp))
                 .padding(.top, 8)
+            // Removed a moment ago, and the server does not know it yet.
+            if model.watcherCount > 0 { watchersButton(true) }
         }
     }
 }
