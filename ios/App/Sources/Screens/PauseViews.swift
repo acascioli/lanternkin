@@ -184,14 +184,14 @@ private struct HiddenStatus: View {
     }
 }
 
-/// What stays in the middle of the map: a lamp switched off, or the ring.
+/// What stays in the middle of the map: a lamp switched off, or the eye closed.
 struct PauseEmblem: View {
     @Environment(\.theme) private var theme
     var isBlocked = false
 
     var body: some View {
         if theme.isEye, !isBlocked {
-            RingView().frame(width: 236, height: 236)
+            ClosedEye().frame(width: 236, height: 236)
         } else {
             Image(systemName: isBlocked ? "location.slash.fill" : "pause.fill")
                 .font(.system(size: 46, weight: .bold))
@@ -200,42 +200,5 @@ struct PauseEmblem: View {
                 .background(theme.sheet, in: .circle)
                 .overlay { Circle().strokeBorder(theme.off, style: StrokeStyle(lineWidth: 4, dash: [9, 7])) }
         }
-    }
-}
-
-/// A gold ring, drawn on a canvas of 200 points.
-private struct RingView: View {
-    var body: some View {
-        Canvas { context, size in
-            context.scaleBy(x: size.width / 200, y: size.height / 200)
-            let all = CGRect(x: 0, y: 0, width: 200, height: 200)
-            context.fill(Path(ellipseIn: all), with: .radialGradient(
-                Gradient(stops: [.init(color: .hex(0xFF7A1E).opacity(0.34), location: 0.45), .init(color: .clear, location: 1)]),
-                center: CGPoint(x: 100, y: 100), startRadius: 0, endRadius: 100
-            ))
-            func band(_ outer: CGRect, _ inner: CGRect) -> Path {
-                var path = Path(ellipseIn: outer)
-                path.addEllipse(in: inner)
-                return path
-            }
-            let inside = band(CGRect(x: 38, y: 44, width: 124, height: 112), CGRect(x: 50, y: 60, width: 100, height: 94))
-            context.fill(inside, with: .linearGradient(
-                Gradient(colors: [.hex(0x4E2F0C), .hex(0xB98230), .hex(0xFFE6A0)]),
-                startPoint: CGPoint(x: 100, y: 44), endPoint: CGPoint(x: 100, y: 156)
-            ), style: FillStyle(eoFill: true))
-            let outside = band(CGRect(x: 34, y: 36, width: 132, height: 124), CGRect(x: 43, y: 47, width: 114, height: 104))
-            context.fill(outside, with: .linearGradient(
-                Gradient(stops: [
-                    .init(color: .hex(0xFFF0BE), location: 0), .init(color: .hex(0xE3B44F), location: 0.3),
-                    .init(color: .hex(0x8A5A18), location: 0.62), .init(color: .hex(0xF0C868), location: 1),
-                ]),
-                startPoint: CGPoint(x: 34, y: 36), endPoint: CGPoint(x: 166, y: 160)
-            ), style: FillStyle(eoFill: true))
-            var shine = Path()
-            shine.move(to: CGPoint(x: 44, y: 76))
-            shine.addQuadCurve(to: CGPoint(x: 84, y: 40), control: CGPoint(x: 56, y: 48))
-            context.stroke(shine, with: .color(.hex(0xFFFBE8).opacity(0.85)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-        }
-        .accessibilityHidden(true)
     }
 }
