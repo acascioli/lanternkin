@@ -23,7 +23,7 @@ Early, and used by one family. Expect rough edges.
 |---|---|
 | iPhone app (iOS 18 or later) | Works, tested through TestFlight |
 | Server (Go, SQLite) | Works |
-| Android app | Not there yet: only the message format, in `android/` |
+| Android app (Android 14 or later, no Google services) | Works on the emulator, not yet tried on a real phone |
 | Maps | Italy in detail, the rest of the world coarsely. Other countries need [a few changes](maps/README.md#another-country) |
 
 **Nobody independent has reviewed the security of Lanternkin.** The design uses libsodium and is described in [`protocol/`](protocol/README.md), its limits in [SECURITY.md](SECURITY.md). Please read them before you rely on it.
@@ -34,7 +34,7 @@ There is no public app or public server. To use Lanternkin you build the app wit
 
 1. [Install the server](server/README.md) on a small Debian machine with a host name.
 2. [Install the maps](maps/README.md) on the same machine.
-3. [Build the app](ios/README.md) and install it, directly or through TestFlight.
+3. Build the app and install it: [on an iPhone](ios/README.md), directly or through TestFlight, or [on an Android phone](android/README.md).
 4. Show the first code with `tools/first-phone/show.swift` and scan it. From then on every phone can invite the next one.
 
 To look around without an iPhone, [run it all on a Mac](ios/README.md#try-it-on-the-simulator) with made-up people. Without a server that has the maps, they stand on an empty background.
@@ -47,7 +47,7 @@ To look around without an iPhone, [run it all on a Mac](ios/README.md#try-it-on-
 | `server/` | The server and its installation |
 | `maps/` | The map server and the styles of the map |
 | `ios/` | The iPhone app and its packages |
-| `android/` | The message format in Kotlin |
+| `android/` | The Android app and its modules |
 | `figures/` | The program that draws the characters |
 | `tools/` | A local server, a made-up phone, a smoke test, the first code, backups on a Mac |
 
@@ -60,10 +60,10 @@ The app was called Porchlight until version 0.7. The old name remains where nobo
 swift test --package-path ios/SealedMessage
 swift test --package-path ios/EngineCore
 swift test --package-path ios/PorchlightKit
-android/gradlew -p android :message:test
+android/gradlew -p android :message:test :engine:test :kit:test
 ```
 
-They need Go, Xcode and JDK 21. `PorchlightKit` is also tested against the real server, so it needs Go too.
+They need Go, Xcode, JDK 21 and the Android SDK. `PorchlightKit` and `kit` are also tested against the real server, so they need Go too.
 
 ## Contributing
 

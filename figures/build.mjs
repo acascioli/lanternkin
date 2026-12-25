@@ -1,9 +1,10 @@
-// Writes the miniatures into the iPhone app. Usage: node figures/build.mjs
+// Writes the miniatures into the two apps. Usage: node figures/build.mjs
 // The base is not here: it is the lamp, and the app draws it with the colours of the theme.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { DARK, at, figures } from "./figures.mjs";
 
 const out = new URL("../ios/App/Resources/Assets.xcassets/Figures/", import.meta.url);
+const android = new URL("../android/app/src/main/res/drawable/", import.meta.url);
 const info = { author: "xcode", version: 1 };
 const json = (value) => JSON.stringify(value, null, 2) + "\n";
 
@@ -19,6 +20,37 @@ function svg({ parts }) {
 `;
 }
 
+/** The same drawing for Android, where a path takes nothing from the group around it. */
+function vector(figure) {
+  const [outline, parts] = svg(figure).match(/<g (?:fill|stroke)=.*?<\/g>/gs);
+  const attribute = (text, name) => text.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
+  const paths = (group) => {
+    const [head] = group.match(/^<g[^>]*>/);
+    return group.match(/<path[^>]*>/g).map((path) => {
+      const value = (name) => attribute(path, name) ?? attribute(head, name);
+      const written = [["pathData", attribute(path, "d")]];
+      const paint = (kind, extra) => {
+        const color = value(kind);
+        if (!color || color === "none") return;
+        written.push([`${kind}Color`, color], ...extra);
+        const opacity = value(`${kind}-opacity`);
+        if (opacity) written.push([`${kind}Alpha`, Number(opacity)]);
+      };
+      paint("fill", []);
+      paint("stroke", [["strokeWidth", Number(value("stroke-width"))], ["strokeLineCap", "round"], ["strokeLineJoin", "round"]]);
+      const xml = `<path ${written.map(([name, text]) => `android:${name}="${text}"`).join(" ")}/>`;
+      return attribute(path, "transform") ? `<group android:translateX="64" android:scaleX="-1">${xml}</group>` : xml;
+    });
+  };
+  return `<!-- Made by figures/build.mjs -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="86dp" android:height="94dp" android:viewportWidth="86" android:viewportHeight="94">
+<group android:translateX="11" android:translateY="5">
+${[...paths(outline), ...paths(parts)].join("\n")}
+</group>
+</vector>
+`;
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL("Contents.json", out), json({ info, properties: { "provides-namespace": true } }));
@@ -31,4 +63,7 @@ for (const figure of figures) {
     properties: { "preserves-vector-representation": true },
   }));
 }
+mkdirSync(android, { recursive: true });
+for (const old of readdirSync(android).filter((name) => name.startsWith("figure_"))) rmSync(new URL(old, android));
+for (const figure of figures) writeFileSync(new URL(`figure_${figure.id}.xml`, android), vector(figure));
 console.log(`${figures.length} figures`);

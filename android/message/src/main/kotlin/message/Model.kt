@@ -29,6 +29,9 @@ class Contact(val id: DeviceId, val publicKey: ByteArray) {
     init {
         require(publicKey.size == KEY_SIZE)
     }
+
+    override fun equals(other: Any?) = other is Contact && id == other.id && publicKey.contentEquals(other.publicKey)
+    override fun hashCode() = id.hashCode()
 }
 
 /** This phone. The secret key must never leave it: not a data class, so that it is never printed. */

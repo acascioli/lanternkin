@@ -1,0 +1,72 @@
+// The eye. The same drawing as Eye.msl of the iPhone app: whoever changes one changes the other.
+uniform shader clouds;
+/// Size of the picture and half width of the eye, in the same unit.
+uniform float2 size;
+uniform float unit;
+uniform float time;
+/// Where the slit is, from the middle of the eye.
+uniform float2 gaze;
+/// How far up the lid is: 1 is wide open.
+uniform float open;
+
+const float PI = 3.14159265;
+
+// Repeats without a seam, so that fire can climb for ever.
+float noise(float x, float y) {
+    return clouds.eval(float2(x, y) * 256.0).r;
+}
+
+half4 main(float2 position) {
+    float u = (position.x - size.x * 0.5) / unit;
+    float v = (position.y - size.y * 0.52) / unit;
+    float au = abs(u);
+    float av = abs(v);
+    float lid = au < 1.0 ? 0.45 * pow(1.0 - u * u, 0.85) : 0.0;
+    float d = au < 1.0 ? av - lid : length(float2(au - 1.0, v));
+
+    float warm = 0.0;
+    float alpha = 0.0;
+    float dark = 1.0;
+    float inside = saturate(0.5 - d / 0.022);
+    if (inside > 0.0) {
+        float dx = u - gaze.x - (noise(time * 0.05, 0.3) - 0.5) * 0.03;
+        float dy = v - gaze.y;
+        float r = length(float2(dx, dy * 1.2));
+        float turn = atan(dy, dx) / (2.0 * PI);
+        // Whole numbers of turns: the fibres must meet again behind the slit.
+        float fibre = noise(turn * 3.0, r * 0.3 - time * 0.035) * 0.65 + noise(turn * 7.0, r * 0.12 + time * 0.02) * 0.35;
+        warm = max(0.2, 1.12 - r + (fibre - 0.5) * 1.15);
+        warm *= 0.5 + 0.5 * saturate(-d / 0.15);
+        float slit = abs(dx) - 0.08 * (1.0 - (dy / 0.37) * (dy / 0.37));
+        warm += exp(-max(0.0, slit) * 20.0) * 0.42;
+        dark = saturate(slit / 0.022);
+        alpha = 1.0;
+    }
+    if (inside < 1.0) {
+        float up = saturate(0.5 - v * 5.0);
+        float lick = noise(u * 0.5 + 0.13, d * 0.5 - time * 0.2) * 0.6 + noise(u * 1.3, d * 0.9 - time * 0.34) * 0.4;
+        float away = max(0.0, d);
+        float edge = saturate((1.56 - au) * 4.0) * saturate((1.0 - av) * 5.0);
+        float flame = max(0.0, ((lick - 0.3) * 2.3 * exp(-away * (8.0 - 3.4 * up)) + exp(-away * 17.0) * 0.55) * edge);
+        warm = warm * inside + flame * (1.0 - inside);
+        alpha = inside + saturate(flame * 1.7) * (1.0 - inside);
+    }
+    float covered = 0.0;
+    float shade = 1.0;
+    float3 skin = float3(0.0);
+    if (open < 1.0) {
+        float edge = -lid + (1.0 - open) * 2.0 * lid;
+        covered = inside * saturate(0.5 + (edge - v) / 0.02);
+        shade = 1.0 - 0.55 * exp(-max(0.0, v - edge) * 14.0);
+        skin = mix(float3(0.13, 0.085, 0.08), float3(0.40, 0.235, 0.18), saturate(1.0 - length(float2(u * 0.9, (v + 0.12) * 1.9))));
+        skin *= 0.55 + 0.45 * saturate(abs(v + lid * 0.62) / 0.03);
+        skin += float3(1.0, 0.42, 0.08) * exp(-max(0.0, edge - v) * 26.0) * 0.6 * (1.0 - u * u);
+        // Fewer flames around a sleepy eye.
+        warm *= mix(0.45 + 0.55 * open, 1.0, inside);
+        alpha = inside + (alpha - inside) * (0.35 + 0.65 * open);
+    }
+    float3 fire = shade * float3(saturate(warm * 2.1 + 0.08), pow(saturate(warm * 1.25 - 0.2), 1.15), saturate(warm * 1.5 - 1.05)) * dark;
+    // Colours already multiplied by how solid they are, as Android wants them.
+    fire = mix(fire, skin, covered);
+    return half4(half3(fire * alpha), half(alpha));
+}

@@ -1,6 +1,6 @@
 # Privacy
 
-What Lanternkin and its server do with data. The app shows the same text (`ios/App/Sources/Screens/PrivacyView.swift`): change them together.
+What Lanternkin and its server do with data. The iPhone app shows the same text (`ios/App/Sources/Screens/PrivacyView.swift`). The Android app shows it without what concerns Apple (`android/app/src/main/kotlin/app/Privacy.kt`). Change them together.
 
 This is a template for whoever runs a server, who is responsible for the data on it. The parts in square brackets are theirs to complete. The text describes facts and is not legal advice.
 

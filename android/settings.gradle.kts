@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "porchlight"
-include(":message")
+include(":message", ":engine", ":kit", ":app")

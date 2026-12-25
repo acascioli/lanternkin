@@ -4,22 +4,23 @@
 
 | What | Where | License |
 |---|---|---|
-| Almendra, typeface | `ios/App/Resources/Fonts` | SIL Open Font License 1.1, in the same folder |
+| Almendra, typeface | `ios/App/Resources/Fonts`, `android/app/src/main/res/font` | SIL Open Font License 1.1, in the first folder |
 | Map styles, made from [Protomaps Basemaps](https://github.com/protomaps/basemaps) | `ios/App/Resources/Styles` | BSD-3-Clause. Tile schema from [Tilezen](https://github.com/tilezen/vector-datasource): MIT |
 | Gradle wrapper | `android/gradlew*`, `android/gradle/wrapper` | Apache-2.0 |
 
-The full texts of what is inside the iPhone app are in `ios/App/Resources/licenses.txt`, which the app shows under Settings, "Licenses".
+The full texts of what is inside the iPhone app are in `ios/App/Resources/licenses.txt`, and of the Android app in `android/app/src/main/assets/licenses.txt`. The apps show them under Settings, "Licenses".
 
 ## Downloaded when you build or install
 
 | What | Used by | License |
 |---|---|---|
-| [MapLibre Native](https://github.com/maplibre/maplibre-native) | iPhone app | BSD-2-Clause, and others for its parts |
+| [MapLibre Native](https://github.com/maplibre/maplibre-native) | iPhone and Android apps | BSD-2-Clause, and others for its parts |
 | [Swift Sodium](https://github.com/jedisct1/swift-sodium), [libsodium](https://github.com/jedisct1/libsodium) | iPhone app | ISC |
 | [golang.org/x/crypto](https://pkg.go.dev/golang.org/x/crypto) | Server | BSD-3-Clause |
 | [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) and its dependencies | Server | BSD-3-Clause and MIT |
 | [Kotlin libsodium bindings](https://github.com/ionspin/kotlin-multiplatform-libsodium) | Android | Apache-2.0 |
-| [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) | Android, tests | Apache-2.0 |
+| [AndroidX and Jetpack Compose](https://developer.android.com/jetpack), [Kotlin](https://github.com/JetBrains/kotlin), [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | Android app | Apache-2.0 |
+| [ZXing](https://github.com/zxing/zxing) | Android app, reads the QR codes | Apache-2.0 |
 | [Caddy](https://github.com/caddyserver/caddy) | Server | Apache-2.0 |
 | [go-pmtiles](https://github.com/protomaps/go-pmtiles) | Map server | BSD-3-Clause |
 | [Noto Sans](https://github.com/notofonts), typeface | Map server | SIL Open Font License 1.1 |
