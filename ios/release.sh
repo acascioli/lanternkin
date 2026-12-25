@@ -53,11 +53,11 @@ PLIST
 
 export_as export
 # Without this permission the app installs and works, but no request ever reaches it.
-unzip -q "$out/export/Porchlight.ipa" -d "$out/check"
+unzip -q "$out/export/Lanternkin.ipa" -d "$out/check"
 codesign -d --entitlements - --xml "$out/check/Payload/Porchlight.app" 2>/dev/null >"$out/signed.plist"
 [ "$(plutil -extract aps-environment raw "$out/signed.plist" 2>/dev/null)" = production ] ||
 	{ echo "the signed app cannot receive notifications: is Push Notifications on for the App ID?" >&2; exit 1; }
-echo "ready: ios/App/$out/export/Porchlight.ipa"
+echo "ready: ios/App/$out/export/Lanternkin.ipa"
 if [ "${1:-}" = upload ]; then
 	export_as upload
 	echo "uploaded: Apple needs a few minutes to process it"
