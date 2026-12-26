@@ -265,6 +265,11 @@ final class LocationController: NSObject {
         ])
     }
 
+    /// For the demonstration: a place that is not mine, and no sensor.
+    func stand(at place: Place) {
+        myFix = Fix(lat: place.lat, lon: place.lon, accuracyM: 10, at: .now)
+    }
+
     /// Called also as time passes: without new positions nothing else would tell.
     func checkMyFix(hasJustStopped: Bool = false) {
         let isOld = myFix.map {

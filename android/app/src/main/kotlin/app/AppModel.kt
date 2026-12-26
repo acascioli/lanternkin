@@ -16,7 +16,9 @@ import engine.PauseStore
 import engine.SendReason
 import kit.AccountState
 import kit.AccountStore
+import kit.AskAnswer
 import kit.Asking
+import kit.Demo
 import kit.Figure
 import kit.FileVault
 import kit.Inbox
@@ -69,8 +71,13 @@ data class PersonRow(
     val name get() = person.card.name
 }
 
-/** Puts the pieces together and tells the screens what to show. Everything happens on the main thread. */
-class AppModel(private val context: Context) {
+/**
+ * Puts the pieces together and tells the screens what to show. Everything happens on the main thread.
+ *
+ * With a [demo] it shows made-up people. A model like that never has an account and never starts, so
+ * nothing it does can reach a server or a sensor.
+ */
+class AppModel(private val context: Context, val choices: Choices = Choices(context), private val demo: Demo? = null) {
     enum class Stage {
         /** The data cannot be read. */
         WAITING,
@@ -141,7 +148,7 @@ class AppModel(private val context: Context) {
     var stoppedSince by mutableStateOf<Instant?>(null)
         private set
 
-    val choices = Choices(context)
+    val isDemo get() = demo != null
     val tracker: Tracker
     val notices = Notices(context) { this }
     val pairing: Pairing
@@ -162,10 +169,11 @@ class AppModel(private val context: Context) {
 
     /** The app is on the screen. */
     private val isOpen get() = reading != null
+    private var demoPausedSince by mutableStateOf<Instant?>(null)
 
     init {
         // Android never copies this folder elsewhere.
-        val folder = File(context.noBackupFilesDir, "lanternkin").apply { mkdirs() }
+        val folder = File(context.noBackupFilesDir, if (demo == null) "lanternkin" else "demo").apply { mkdirs() }
         tracker = Tracker(context, folder)
         accounts = AccountStore(
             vault = FileVault(File(folder, "account"), ChipKey("account")),
@@ -185,6 +193,27 @@ class AppModel(private val context: Context) {
                 }
             },
         )
+    }
+
+    // MARK: Demonstration
+
+    /** In the place of [start] and [opened]: the made-up people move while somebody is looking. */
+    suspend fun runDemo() {
+        permissions = Permissions(Permissions.Location.ALWAYS, isPrecise = true, isLocationOn = true, isBatteryFree = true)
+        server = ServerAddress.DEMO
+        stage = Stage.READY
+        while (true) {
+            if (sharingStatus.pausedUntil?.let { it <= Instant.now() } == true) endPause()
+            tracker.stand(Demo.MY_PLACE)
+            showPeople()
+            delay(1.seconds)
+        }
+    }
+
+    private fun askInDemo(demo: Demo, id: DeviceId, isAlert: Boolean) {
+        val now = Instant.now()
+        val answer: AskAnswer = demo.ask(id, now)
+        asks = asks + (id to (asks[id] ?: Asking()).took(answer, isAlert, row(id)?.person?.last, serverNow = now.epochSecond, now))
     }
 
     // MARK: Start
@@ -392,7 +421,7 @@ class AppModel(private val context: Context) {
     /** Paused or without the permission: I see nobody and nobody sees me. */
     val isHidden get() = sharingStatus.state != SharingState.ACTIVE
 
-    val pausedSince get() = choices.pausedSince?.let(Instant::ofEpochMilli)
+    val pausedSince get() = if (isDemo) demoPausedSince else choices.pausedSince?.let(Instant::ofEpochMilli)
 
     val troubles
         get() = Trouble.all(
@@ -464,8 +493,8 @@ class AppModel(private val context: Context) {
         val words = Words.at(now)
         val before = watcherCount
         goodbyes = accounts.people.revokedWatchers
-        people = accounts.people.all.map { person ->
-            val presence = inbox.presence(person)
+        val found = demo?.people(now) ?: accounts.people.all.map { Demo.Member(it, inbox.presence(it)) }
+        people = found.map { (person, presence) ->
             PersonRow(
                 person, presence, PersonStatus.of(presence, person.last, words),
                 needsUpdate = inbox.problemWith(person.id) == MessageError.UNSUPPORTED,
@@ -520,6 +549,10 @@ class AppModel(private val context: Context) {
      */
     fun choose(figure: Figure?) {
         if (figure == myFigure) return
+        if (isDemo) {
+            myFigure = figure
+            return
+        }
         accounts.change { it.copy(figure = figure) }
         myFigure = figure
         tellingFigure?.cancel()
@@ -534,6 +567,7 @@ class AppModel(private val context: Context) {
     // MARK: Fresh positions
 
     fun ask(id: DeviceId, isAlert: Boolean) {
+        if (demo != null) return askInDemo(demo, id, isAlert)
         scope.launch {
             ask(listOf(id), isAlert, isAutomatic = false)
             // The answer can come in a few seconds.
@@ -711,6 +745,10 @@ class AppModel(private val context: Context) {
      * @throws PairingProblem when it cannot be stored.
      */
     fun stopSharing(id: DeviceId) {
+        if (demo != null) {
+            demo.leave(id)
+            return showPeople()
+        }
         pairing.leave(id)
         showPeople()
         held("goodbye") { sayGoodbyes() }
@@ -722,6 +760,11 @@ class AppModel(private val context: Context) {
     fun startPause(length: PauseLength) {
         val now = Instant.now()
         val end = length.end(now)
+        if (isDemo) {
+            if (demoPausedSince == null) demoPausedSince = now
+            sharingStatus = Sharing.Status(state = SharingState.PAUSED, pausedUntil = end)
+            return
+        }
         // Stored first, so that nothing leaves from this moment on.
         pause.set(end.toEpochMilli())
         if (choices.pausedSince == null) choices.pausedSince = now.toEpochMilli()
@@ -742,6 +785,11 @@ class AppModel(private val context: Context) {
     }
 
     fun endPause() {
+        if (isDemo) {
+            demoPausedSince = null
+            sharingStatus = Sharing.Status()
+            return
+        }
         resume()
         held("resume") {
             try {

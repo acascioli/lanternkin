@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.time.Instant
 
@@ -39,6 +43,12 @@ class Route {
 
     /** Adding somebody covers everything else. */
     var pairing by mutableStateOf<PairingStart?>(null)
+
+    /** The app with made-up people, above the introduction. */
+    var demo by mutableStateOf<AppModel?>(null)
+
+    /** Closes the demonstration, for the screens inside it. */
+    var leaveDemo: () -> Unit = {}
 
     fun open(place: Destination) {
         if (path.lastOrNull() != place) path = path + place
@@ -72,11 +82,13 @@ fun now(everyMs: Long = 5_000): Instant {
 fun Root() {
     val model = LocalModel.current
     val route = LocalRoute.current
-    val isHome = model.stage == AppModel.Stage.READY && model.choices.isWelcomed
+    val isHome = model.stage == AppModel.Stage.READY && (model.choices.isWelcomed || model.isDemo)
     LaunchedEffect(isHome) { if (!isHome) route.backToMap() }
     Box(Modifier.fillMaxSize().background(theme.background)) {
-        Layer(isCovered = route.path.isNotEmpty() || route.pairing != null) {
+        Layer(isCovered = route.path.isNotEmpty() || route.pairing != null || route.demo != null) {
             when {
+                // It is about to begin.
+                model.isDemo && !isHome -> Unit
                 model.stage == AppModel.Stage.WAITING -> UnreadablePage()
                 isHome -> Home(isOnScreen = route.path.isEmpty() && route.pairing == null)
                 else -> Welcome()
@@ -94,7 +106,19 @@ fun Root() {
                 route.pairing = null
             }
         }
+        route.demo?.let { demo -> DemoLayer(demo) { route.demo = null } }
     }
+}
+
+/** The same screens with another model, and with a way of their own: nothing passes from one to the other. */
+@Composable
+private fun DemoLayer(demo: AppModel, leave: () -> Unit) {
+    val route = remember(demo) { Route().apply { leaveDemo = leave } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(demo) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { demo.runDemo() } }
+    // Before the screens, so that theirs come first.
+    BackHandler(onBack = leave)
+    CompositionLocalProvider(LocalModel provides demo, LocalRoute provides route) { Root() }
 }
 
 /** What is under another screen is not read aloud. */

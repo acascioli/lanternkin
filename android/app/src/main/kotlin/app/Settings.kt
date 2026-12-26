@@ -115,7 +115,10 @@ fun SettingsPage() {
             Divider()
             Choice(
                 say("Dettaglio della mappa", "Map detail"),
-                if (choices.isMapDetailed) {
+                if (choices.isMapDetailed && model.isDemo) {
+                    // The map inside the app has no house numbers.
+                    say("Con edifici, attività e fermate.", "With buildings, shops and stops.")
+                } else if (choices.isMapDetailed) {
                     say(
                         "Con edifici, attività e fermate. Avvicinando la mappa compaiono anche i numeri civici.",
                         "With buildings, shops and stops. Zoom in to see house numbers too.",
@@ -153,34 +156,45 @@ fun SettingsPage() {
                 model.languageChanged()
             }
             Divider()
-            Toggle(
-                say("Blocca Lanternkin", "Lock Lanternkin"),
-                if (lock.needsPin) {
-                    say("Prima imposta un blocco schermo nelle impostazioni del telefono.", "First set a screen lock in the settings of the phone.")
-                } else {
-                    say(
-                        "Chiede l'impronta o il PIN del telefono. La tua posizione continua ad aggiornarsi.",
-                        "Asks for your fingerprint or the PIN of the phone. Your location keeps updating.",
-                    )
-                },
-                lock.isOn, lock::turn,
-            )
-            Divider()
-            Row(say("Avvisi", "Notifications"), model.notifications.text) {
-                if (model.notifications == AppModel.NotificationAccess.NOT_ASKED) asker.askNotifications() else asker.openNotificationSettings()
+            // These need a phone that really shares.
+            if (!model.isDemo) {
+                Toggle(
+                    say("Blocca Lanternkin", "Lock Lanternkin"),
+                    if (lock.needsPin) {
+                        say("Prima imposta un blocco schermo nelle impostazioni del telefono.", "First set a screen lock in the settings of the phone.")
+                    } else {
+                        say(
+                            "Chiede l'impronta o il PIN del telefono. La tua posizione continua ad aggiornarsi.",
+                            "Asks for your fingerprint or the PIN of the phone. Your location keeps updating.",
+                        )
+                    },
+                    lock.isOn, lock::turn,
+                )
+                Divider()
+                Row(say("Avvisi", "Notifications"), model.notifications.text) {
+                    if (model.notifications == AppModel.NotificationAccess.NOT_ASKED) asker.askNotifications() else asker.openNotificationSettings()
+                }
+                Divider()
+                Row(say("Stato dell'app", "App status"), thingsToFix(model.troubles.size), hasDot = model.troubles.isNotEmpty()) {
+                    route.open(Destination.STATUS)
+                }
+                Divider()
             }
-            Divider()
-            Row(say("Stato dell'app", "App status"), thingsToFix(model.troubles.size), hasDot = model.troubles.isNotEmpty()) { route.open(Destination.STATUS) }
-            Divider()
             Row(say("Chi mi vede", "Who sees me"), watcherCount(model)) { route.open(Destination.WATCHERS) }
             Divider()
-            Row(say("Aggiungi una persona", "Add a person")) { route.pairing = PairingStart.MY_CODE }
-            Divider()
+            if (!model.isDemo) {
+                Row(say("Aggiungi una persona", "Add a person")) { route.pairing = PairingStart.MY_CODE }
+                Divider()
+            }
             Row(say("Informativa", "Privacy")) { route.open(Destination.PRIVACY) }
             Divider()
             Row(say("Licenze", "Licenses")) { route.open(Destination.LICENSES) }
             Divider()
-            Row(say("Cancella questo telefono", "Delete this phone"), color = theme.danger) { isLeaving = true }
+            if (model.isDemo) {
+                Row(say("Esci dalla prova", "Leave the trial"), onClick = route.leaveDemo)
+            } else {
+                Row(say("Cancella questo telefono", "Delete this phone"), color = theme.danger) { isLeaving = true }
+            }
         }
         if (hasFailed) {
             ProblemCard(

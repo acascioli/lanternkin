@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +41,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +68,7 @@ fun Home(isOnScreen: Boolean) {
     var target by remember { mutableStateOf(MapTarget()) }
     val eyes = remember { MapEyes() }
     var panelHeight by remember { mutableIntStateOf(0) }
+    var signHeight by remember { mutableIntStateOf(0) }
     var isChoosingPause by remember { mutableStateOf(false) }
     val isHidden = model.isHidden
     val top = WindowInsets.safeDrawing.getTop(LocalDensity.current)
@@ -90,7 +95,7 @@ fun Home(isOnScreen: Boolean) {
         if (server != null) {
             val buttons = with(LocalDensity.current) { (if (theme.isEye) 150.dp else 60.dp).roundToPx() }
             Box(if (isHidden) Modifier.clearAndSetSemantics {} else Modifier) {
-                FamilyMap(server, model.choices.isMapDetailed, pins, target, Covered(top + buttons, panelHeight), eyes, model.tracker.compass, choose)
+                FamilyMap(server, model.choices.isMapDetailed, pins, target, Covered(top + buttons, panelHeight + signHeight), eyes, model.tracker.compass, choose)
             }
             if (theme.isEye && !isHidden) {
                 EyeOverlay(pins, target.person, eyes, DpOffset(maxWidth / 2, eye), model.choices.eyeMoves, isOnScreen, showEveryone)
@@ -111,13 +116,21 @@ fun Home(isOnScreen: Boolean) {
                 isOnPerson = target.person != null, canShowAll = !theme.isEye && pins.isNotEmpty(), back = { target = target.copy(person = null) }, showEveryone,
             )
             Spacer(Modifier.weight(1f))
-            Credit()
+            if (model.isDemo) {
+                RowOrColumn(Modifier.padding(end = 12.dp).onSizeChanged { signHeight = it.height }, grows = { it == 0 }, below = 0.dp) {
+                    Box(contentAlignment = Alignment.BottomStart) { Credit() }
+                    Box(Modifier.padding(start = 12.dp, bottom = 8.dp)) { DemoSign(route.leaveDemo) }
+                }
+            } else {
+                Credit()
+            }
             Box(Modifier.onSizeChanged { panelHeight = it.height }) {
                 val row = target.person?.let(model::row)
                 when {
                     model.isPaused -> PausedPanel(panelLimit, Modifier) { isChoosingPause = true }
                     isHidden && model.people.isNotEmpty() -> BlockedPanel(panelLimit, Modifier)
                     row != null -> PersonPanel(row, panelLimit)
+                    model.people.isEmpty() && model.isDemo -> NobodyLeftPanel(panelLimit, route.leaveDemo)
                     model.people.isEmpty() -> NobodyPanel(panelLimit) { route.open(Destination.WATCHERS) }
                     else -> PeoplePanel(panelLimit, choose, pause = { isChoosingPause = true }) { route.open(Destination.WATCHERS) }
                 }
@@ -179,6 +192,41 @@ private fun Credit() {
             }.padding(horizontal = 8.dp, vertical = 3.dp),
         color = theme.soft, fontSize = 12.sp, lineHeight = 16.sp,
     )
+}
+
+/** Always in sight: nobody must take these people for real ones. */
+@Composable
+private fun DemoSign(leave: () -> Unit) = Row(
+    Modifier.shadow(5.dp, CircleShape).background(theme.float, CircleShape).padding(start = 16.dp),
+    Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+) {
+    val label = say("Esci dalla prova", "Leave the trial")
+    Text(say("Persone inventate", "Made-up people"), Modifier.weight(1f, fill = false), style = Letters.small.copy(fontWeight = FontWeight.SemiBold))
+    Box(
+        Modifier.background(theme.lamp, CircleShape).clip(CircleShape).clickable(role = Role.Button, onClick = leave)
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics { contentDescription = label },
+        Alignment.Center,
+    ) {
+        Text(say("Esci", "Exit"), Modifier.clearAndSetSemantics {}, color = theme.onLamp, style = Letters.small.copy(fontWeight = FontWeight.Bold))
+    }
+}
+
+@Composable
+private fun NobodyLeftPanel(maxHeight: Dp, leave: () -> Unit) = Panel(
+    maxHeight,
+    buttons = {
+        BigButton(say("Esci dalla prova", "Leave the trial"), Modifier.fillMaxWidth().padding(top = 18.dp), kind = Kind.LAMP, onClick = leave)
+    },
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Title(say("Non è rimasto nessuno", "Nobody is left"))
+        Soft(
+            say(
+                "Hai smesso di condividere con tutte le persone inventate. Esci e ricomincia per rivederle.",
+                "You stopped sharing with all the made-up people. Leave and start again to see them.",
+            ),
+        )
+    }
 }
 
 // Everybody

@@ -24,7 +24,9 @@ import engine.PauseStarted
 import engine.PositionWanted
 import engine.SendReason
 import engine.SensingPlan
+import engine.Source
 import engine.Started
+import kit.Place
 import kit.isMyPlaceOld
 import kit.replacesOnMap
 import java.io.File
@@ -158,6 +160,11 @@ class Tracker(private val context: Context, folder: File) {
         val fix = outcome.fix
         if (reason == null || fix == null) return hold.release()
         send(fix, reason, state == EngineState.MOVING, hold::release)
+    }
+
+    /** For the demonstration: a place that is not mine, and no sensor. */
+    fun stand(place: Place) {
+        myFix = Fix(place.lat, place.lon, accuracyM = 10f, Source.NETWORK, System.currentTimeMillis())
     }
 
     /** Called also as time passes: without new positions nothing else would tell. */

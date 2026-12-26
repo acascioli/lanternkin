@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var pairing: PairingFlow.Start?
     @State private var isVisible = false
     @State private var hasBeenOpened = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private var isOnScreen: Bool { isVisible && phase == .active && pairing == nil }
 
@@ -29,7 +30,12 @@ struct HomeView: View {
                     VStack(spacing: 0) {
                         buttons
                         Spacer(minLength: 0)
-                        credit
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .bottom, spacing: 10) { credit; Spacer(minLength: 0); demoSign }
+                            VStack(alignment: .leading, spacing: 8) { demoSign; credit }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 8)
                         panel(maxHeight: screen.size.height * 0.62)
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
                     }
@@ -71,7 +77,7 @@ struct HomeView: View {
                 FamilyMap(
                     server: server, isDetailed: themes.isMapDetailed, language: LanguageStore.shared.current,
                     pins: model.isHidden ? [] : pins, target: target,
-                    covered: UIEdgeInsets(top: topInset + (theme.isEye ? 150 : 60), left: 0, bottom: panelHeight + bottomInset, right: 0),
+                    covered: UIEdgeInsets(top: topInset + (theme.isEye ? 150 : 60), left: 0, bottom: panelHeight + bottomInset + demoSignHeight, right: 0),
                     eyes: eyes, compass: model.location.compass, select: { choose($0) }
                 )
                 .accessibilityHidden(model.isHidden)
@@ -151,9 +157,29 @@ struct HomeView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(theme.sheet.opacity(0.88), in: .rect(cornerRadius: 7))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 12)
-            .padding(.bottom, 8)
+    }
+
+    private var demoSignHeight: CGFloat { model.isDemo ? (textSize.isAccessibilitySize ? 100 : 40) : 0 }
+
+    /// Always in sight: nobody must take these people for real ones.
+    @ViewBuilder private var demoSign: some View {
+        if model.isDemo {
+            HStack(spacing: 10) {
+                Text(say("Persone inventate", "Made-up people")).font(.footnote.weight(.semibold)).foregroundStyle(theme.ink)
+                Button(say("Esci", "Exit"), action: model.leaveDemo)
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(theme.onLamp)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(theme.lamp, in: .capsule)
+                    .accessibilityLabel(say("Esci dalla prova", "Leave the trial"))
+            }
+            .padding(.leading, 16)
+            .background(theme.float, in: .capsule)
+            .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
+            // Larger than this it would cover the people.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
     }
 
     private func choose(_ id: DeviceID) { target = MapTarget(person: id, request: target.request + 1) }
@@ -232,7 +258,23 @@ struct HomeView: View {
         }
     }
 
-    private var nobody: some View {
+    @ViewBuilder private var nobody: some View {
+        if model.isDemo {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(say("Non è rimasto nessuno", "Nobody is left")).font(theme.title(28, relativeTo: .title)).accessibilityAddTraits(.isHeader)
+                Text(say(
+                    "Hai smesso di condividere con tutte le persone inventate. Esci e ricomincia per rivederle.",
+                    "You stopped sharing with all the made-up people. Leave and start again to see them."
+                ))
+                    .foregroundStyle(theme.soft)
+                Button(say("Esci dalla prova", "Leave the trial"), action: model.leaveDemo).buttonStyle(.big(.lamp)).padding(.top, 8)
+            }
+        } else {
+            firstPerson
+        }
+    }
+
+    private var firstPerson: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(say("Ancora nessuno", "Nobody yet")).font(theme.title(28, relativeTo: .title)).accessibilityAddTraits(.isHeader)
             Text(say(

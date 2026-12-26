@@ -214,7 +214,9 @@ fun WatchersPage() {
         },
         route::back,
         footer = {
-            BigButton(say("Aggiungi una persona", "Add a person"), Modifier.fillMaxWidth(), Icons.addPerson) { route.pairing = PairingStart.MY_CODE }
+            if (!model.isDemo) {
+                BigButton(say("Aggiungi una persona", "Add a person"), Modifier.fillMaxWidth(), Icons.addPerson) { route.pairing = PairingStart.MY_CODE }
+            }
         },
     ) {
         if (hasFailed) NothingChanged()

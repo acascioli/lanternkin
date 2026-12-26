@@ -83,7 +83,16 @@ struct FamilyMap: UIViewRepresentable {
         map.isRotateEnabled = false
         map.allowsRotating = false
         map.maximumZoomLevel = 18
-        map.setCenter(CLLocationCoordinate2D(latitude: 42.2, longitude: 12.6), zoomLevel: 4.6, animated: false)
+        if server == Demo.map {
+            // There is no more map than this inside the app.
+            map.minimumZoomLevel = 12
+            map.maximumScreenBounds = MLNCoordinateBounds(
+                sw: CLLocationCoordinate2D(latitude: 41.838, longitude: 12.394), ne: CLLocationCoordinate2D(latitude: 41.967, longitude: 12.567)
+            )
+            map.setCenter(CLLocationCoordinate2D(Demo.myPlace), zoomLevel: 13, animated: false)
+        } else {
+            map.setCenter(CLLocationCoordinate2D(latitude: 42.2, longitude: 12.6), zoomLevel: 4.6, animated: false)
+        }
         context.coordinator.styleName = styleName
         context.coordinator.eyes = eyes
         context.coordinator.compass = compass
@@ -112,7 +121,9 @@ struct FamilyMap: UIViewRepresentable {
     private static func style(_ name: String, _ server: URL, _ language: Language) -> String {
         guard let file = Bundle.main.url(forResource: name, withExtension: "json"), let text = try? String(contentsOf: file, encoding: .utf8)
         else { return emptyStyle }
-        let styled = text.replacingOccurrences(of: "{server}", with: server.absoluteString)
+        var styled = text.replacingOccurrences(of: "{server}", with: server.absoluteString)
+        // The map inside the app stops one level earlier.
+        if server == Demo.map { styled = styled.replacingOccurrences(of: #""maxzoom":15"#, with: #""maxzoom":14"#) }
         // Names are chosen in this order: Italian, English, the one of the place. Streets and shops only have the last.
         return language == .italian ? styled : styled.replacingOccurrences(of: #"["get","name:it"],"#, with: "")
     }

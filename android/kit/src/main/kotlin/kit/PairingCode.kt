@@ -44,6 +44,9 @@ value class ServerAddress private constructor(val text: String) {
         @Volatile
         var acceptsThisMachine = false
 
+        /** The piece of map inside the app. The styles ask for the same files as on a server. */
+        val DEMO = ServerAddress("asset:/")
+
         fun parse(text: String): ServerAddress? {
             val clean = text.lowercase()
             val (scheme, host, port) = FORMAT.matchEntire(clean)?.destructured ?: return null

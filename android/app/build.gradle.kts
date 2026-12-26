@@ -13,12 +13,12 @@ android {
         minSdk = 34
         // From 37 a server on the home network needs one more permission, and the app is tested on 36.
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.9.1"
+        versionCode = 3
+        versionName = "0.10"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
-    // The map styles are the ones of the iPhone app.
-    sourceSets["main"].assets.directories += "../../ios/App/Resources/Styles"
+    // The map styles are the ones of the iPhone app, and so is the map to try the app with.
+    sourceSets["main"].assets.directories += listOf("../../ios/App/Resources/Styles", "../../ios/App/Resources/Demo")
     buildFeatures {
         buildConfig = true
         compose = true

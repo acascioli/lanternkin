@@ -9,17 +9,39 @@ struct WelcomeFlow: View {
     let finished: () -> Void
     @State private var path: [Step] = []
     @AppStorage("draftName") private var name = ""
+    @State private var demo: AppModel?
 
     var body: some View {
         NavigationStack(path: $path) {
-            NameStep(name: $name) { path.append(.permission) }
+            NameStep(name: $name, tryIt: startDemo) { path.append(.permission) }
                 .navigationDestination(for: Step.self) { step in
                     switch step {
                     case .permission: PermissionStep { path.append(.pairing) }
-                    case .pairing: FirstCodeStep(name: name, finished: finished)
+                    case .pairing: FirstCodeStep(name: name, tryIt: startDemo, finished: finished)
                     }
                 }
         }
+        .fullScreenCover(item: $demo) { model in
+            HomeView()
+                .themed()
+                .environment(model)
+                .task { await model.runDemo() }
+        }
+    }
+
+    private func startDemo() {
+        let model = AppModel(demo: Demo(start: .now))
+        model.leaveDemo = { demo = nil }
+        demo = model
+    }
+}
+
+/// For whoever has no code yet, or only wants to look.
+private struct DemoButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(say("Prova con persone inventate", "Try it with made-up people"), action: action).buttonStyle(.big(.quiet))
     }
 }
 
@@ -27,6 +49,7 @@ private struct NameStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @Binding var name: String
+    let tryIt: () -> Void
     let next: () -> Void
     @FocusState private var isWriting: Bool
 
@@ -58,6 +81,7 @@ private struct NameStep: View {
                 .onSubmit { if isValid { next() } }
         } footer: {
             Button(say("Continua", "Continue"), action: next).buttonStyle(.big(.lamp)).disabled(!isValid)
+            DemoButton(action: tryIt)
         }
         // The keyboard would cover what is said about the deletion.
         .onAppear { isWriting = name.isEmpty && model.deletion == .none }
@@ -164,6 +188,7 @@ private struct PermissionStep: View {
 private struct FirstCodeStep: View {
     @Environment(\.theme) private var theme
     let name: String
+    let tryIt: () -> Void
     let finished: () -> Void
     @State private var isPairing = false
 
@@ -186,6 +211,7 @@ private struct FirstCodeStep: View {
         } footer: {
             Button { isPairing = true } label: { Label(say("Inquadra il codice", "Scan the code"), systemImage: "qrcode.viewfinder") }
                 .buttonStyle(.big())
+            DemoButton(action: tryIt)
         }
         .fullScreenCover(isPresented: $isPairing) {
             PairingFlow(start: .scan, name: name, registered: finished).themed()

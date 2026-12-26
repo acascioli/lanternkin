@@ -37,6 +37,8 @@ There is no public app or public server. To use Lanternkin you build the app wit
 3. Build the app and install it: [on an iPhone](ios/README.md), directly or through TestFlight, or [on an Android phone](android/README.md).
 4. Show the first code with `tools/first-phone/show.swift` and scan it. From then on every phone can invite the next one.
 
+The first screen of both apps also has "Try it with made-up people": a map of central Rome with three people who do not exist. It needs no server and sends nothing.
+
 To look around without an iPhone, [run it all on a Mac](ios/README.md#try-it-on-the-simulator) with made-up people. Without a server that has the maps, they stand on an empty background.
 
 ## What is where

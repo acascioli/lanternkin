@@ -160,6 +160,10 @@ Noto Sans, typeface of the maps, https://github.com/notofonts
 
 Copyright The Noto Project Authors. SIL Open Font License, Version 1.1: the same text as Almendra.
 ==========
+Map data, https://www.openstreetmap.org/copyright
+
+© OpenStreetMap contributors. Open Database License 1.0, https://opendatacommons.org/licenses/odbl/1-0/
+==========
 Inside MapLibre Native: kdbush.hpp, https://github.com/mourner/kdbush.hpp by Vladimir Agafonkin
 
 

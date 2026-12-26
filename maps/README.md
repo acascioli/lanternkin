@@ -34,3 +34,11 @@ The files keep the name "italy", which appears only in addresses.
 ## Styles
 
 `build-styles.mjs` writes the three styles of the app, `check-styles.mjs` compares them with the official specification. The names on the map use Noto Sans, under the SIL Open Font License. The credit to OpenStreetMap must stay visible on the map: the license of the data asks for it.
+
+## The map inside the app
+
+Whoever opens the app without a code can try it with made-up people. That map is in the app itself, so nothing is asked to any server. It is central Rome, about 6 MB without the house numbers, and `build-demo.mjs` writes it again from the public map of the world (it needs `go-pmtiles`):
+
+```sh
+PMTILES=/path/to/go-pmtiles node maps/build-demo.mjs
+```

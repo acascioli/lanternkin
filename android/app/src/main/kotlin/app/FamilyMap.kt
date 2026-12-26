@@ -31,6 +31,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kit.DemoMap
 import kit.Figure
 import kit.Language
 import kit.PinLayout
@@ -139,6 +140,9 @@ fun forgetTiles(context: Context) {
     OfflineManager.getInstance(context).clearAmbientCache(null)
 }
 
+/** Milliseconds after which the last frame of the map has surely been handed over. */
+private const val SETTLED = 100L
+
 /** Holds the map, which is not made of Compose, and gives it what changes. */
 @SuppressLint("ViewConstructor")
 private class MapKeeper(private val context: Context, private val eyes: MapEyes) {
@@ -182,16 +186,32 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
         view.addOnStyleImageMissingListener { name -> style?.let { loaded -> MapDrawings.image(name, context)?.let { loaded.addImage(name, it) } } }
         view.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             // The people can be known before the map has a size. Nothing else may happen after that, with the phone still.
-            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) view.post { if (isFollowing) move(animated = false) }
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                view.post {
+                    limitedZoom = null
+                    limit()
+                    if (isFollowing) move(animated = false)
+                }
+            }
         }
+        // Inside Compose a new frame of the map does not always reach the screen by itself: the map was
+        // ready, and stayed empty until something else was drawn.
+        view.addOnDidFinishRenderingFrameListener { _, _, _ -> view.postInvalidateOnAnimation() }
+        view.addOnDidBecomeIdleListener { view.postInvalidateDelayed(SETTLED) }
         view.getMapAsync { ready ->
             map = ready
             eyes.map = ready
             ready.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) isFollowing = false
             }
-            ready.addOnCameraMoveListener { eyes.moves++ }
-            ready.addOnCameraIdleListener { eyes.moves++ }
+            ready.addOnCameraMoveListener {
+                if (!isFollowing) limit()
+                eyes.moves++
+            }
+            ready.addOnCameraIdleListener {
+                limit()
+                eyes.moves++
+            }
             styleKey = null
             wanted?.let { (server, theme, language) -> setStyle(server, theme, language) }
         }
@@ -231,6 +251,10 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
         if (key == styleKey) return
         styleKey = key
         style = null
+        if (server == ServerAddress.DEMO) {
+            limitedZoom = null
+            limit()
+        }
         map.setStyle(Style.Builder().fromJson(text(theme.map, server, language))) { loaded ->
             style = loaded
             applyDetails()
@@ -241,8 +265,32 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
         }
     }
 
+    /** The zoom at which the limits below were counted. */
+    private var limitedZoom: Double? = null
+
+    /**
+     * There is little map inside the app, and the closer one looks, the further the middle of the
+     * screen can go. Not while the app itself moves the map: a limit that changes on the way would
+     * leave it beside the place where it was going.
+     */
+    private fun limit() {
+        val map = map ?: return
+        if (wanted?.first != ServerAddress.DEMO || view.height == 0) return
+        val zoom = map.cameraPosition.zoom
+        if (limitedZoom?.let { abs(it - zoom) < 0.01 } == true) return
+        limitedZoom = zoom
+        val dp = context.resources.displayMetrics.density.toDouble()
+        val (width, height) = view.width / dp to view.height / dp
+        val widest = DemoMap.widest(width, height)
+        map.setMinZoomPreference(widest)
+        val reach = DemoMap.reach(maxOf(zoom, widest), width, height)
+        map.setLatLngBoundsForCameraTarget(LatLngBounds.from(reach.north, reach.east, reach.south, reach.west))
+    }
+
     private fun text(name: String, server: ServerAddress, language: Language): String {
-        val text = context.assets.open("$name.json").bufferedReader().use { it.readText() }.replace("{server}", server.text)
+        var text = context.assets.open("$name.json").bufferedReader().use { it.readText() }.replace("{server}", server.text)
+        // The map inside the app stops one level earlier.
+        if (server == ServerAddress.DEMO) text = text.replace("\"maxzoom\":15", "\"maxzoom\":14")
         // Names are chosen in this order: Italian, English, the one of the place. Streets and shops only have the last.
         return if (language == Language.ITALIAN) text else text.replace("[\"get\",\"name:it\"],", "")
     }
@@ -323,6 +371,10 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
         if (view.height - top - bottom <= 40 * dp) return
         val camera = map.getCameraForLatLngBounds(bounds.build(), intArrayOf(side, top.roundToInt(), side, bottom.roundToInt())) ?: return
         val update = CameraUpdateFactory.newCameraPosition(camera)
+        limitedZoom?.let {
+            limitedZoom = null
+            map.setLatLngBoundsForCameraTarget(null)
+        }
         if (animated && hasLooked && ValueAnimator.areAnimatorsEnabled()) map.easeCamera(update, 500) else map.moveCamera(update)
         // Without a style the zoom does not change: then this has to be done again.
         hasLooked = style != null

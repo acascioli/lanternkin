@@ -68,7 +68,12 @@ final class AppModel {
     private(set) var myCode = ""
     let location: LocationController
     let lock: AppLock
+    /// Shows made-up people. A model like this never has an account, so nothing it does can reach a server.
+    let isDemo: Bool
+    /// Closes the demonstration. Set by whoever opens it.
+    @ObservationIgnored var leaveDemo: () -> Void = {}
 
+    @ObservationIgnored private var demo: Demo?
     @ObservationIgnored let pairing: Pairing
     @ObservationIgnored private let accounts: AccountStore
     @ObservationIgnored private let pause: PauseStore
@@ -90,8 +95,10 @@ final class AppModel {
     /// Somebody was asked for a position a moment ago.
     private static let readOftenEvery = Duration.seconds(5)
 
-    init() {
-        var folder = URL.applicationSupportDirectory.appending(path: "Porchlight")
+    init(demo: Demo? = nil) {
+        self.demo = demo
+        isDemo = demo != nil
+        var folder = demo == nil ? URL.applicationSupportDirectory.appending(path: "Porchlight") : .temporaryDirectory.appending(path: "Demo")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
@@ -102,10 +109,12 @@ final class AppModel {
         askLimit = AskLimit(folder: folder)
         outage = OutageWatch(folder: folder)
         let heard = Heard()
-        accounts = AccountStore(
-            vault: KeychainVault(service: "porchlight"), previous: KeychainVault(service: "porchlight.previous"),
-            people: PeopleStore(folder: folder)
-        )
+        accounts = demo == nil
+            ? AccountStore(
+                vault: KeychainVault(service: "porchlight"), previous: KeychainVault(service: "porchlight.previous"),
+                people: PeopleStore(folder: folder)
+            )
+            : AccountStore(vault: MemoryVault(), previous: MemoryVault(), people: PeopleStore(folder: folder))
         pause = PauseStore(folder: folder)
         pairing = Pairing(accounts: accounts)
         inbox = Inbox(accounts: accounts, folder: folder, clock: { LocationController.now })
@@ -123,6 +132,22 @@ final class AppModel {
         daysLeft = Self.isTestFlight
             ? PorchlightKit.daysLeft(build: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") : nil
         heard.model = self
+        guard demo != nil else { return }
+        stage = .ready
+        myName = say("Io", "Me")
+        server = Demo.map
+        location.stand(at: Demo.myPlace)
+        showPeople()
+    }
+
+    /// In the place of `start` and `opened`: the made-up people move while somebody is looking.
+    func runDemo() async {
+        while !Task.isCancelled {
+            if let end = sharingStatus.pausedUntil, end <= .now { await endPause() }
+            location.stand(at: Demo.myPlace)
+            showPeople()
+            try? await Task.sleep(for: .seconds(1))
+        }
     }
 
     /// Lets the closure above, made before the model is complete, reach it.
@@ -262,7 +287,7 @@ final class AppModel {
     }
 
     var troubles: [Trouble] {
-        Trouble.all(
+        isDemo ? [] : Trouble.all(
             permissions: permissions, sending: sharingStatus.problem, reading: readingProblem,
             unreadable: people.contains(where: \.needsUpdate), goodbyesPending: hasGoodbyes, daysLeft: daysLeft
         )
@@ -314,9 +339,9 @@ final class AppModel {
 
     private func showPeople() {
         let now = Date.now
-        let rows = accounts.people.all.map { person in
-            let presence = inbox.presence(of: person)
-            return PersonRow(
+        let found = demo?.people(now: now) ?? accounts.people.all.map { ($0, inbox.presence(of: $0)) }
+        let rows = found.map { person, presence in
+            PersonRow(
                 person: person, presence: presence, status: PersonStatus(presence, person.last, LanguageStore.shared.current, now: now),
                 needsUpdate: inbox.problem(with: person.id) == .unsupported
             )
@@ -373,6 +398,7 @@ final class AppModel {
     /// Fails only when it cannot be stored. The others see it with the next position, so the last one goes again.
     func choose(_ figure: Figure?) throws {
         guard figure != myFigure else { return }
+        if isDemo { return myFigure = figure }
         try accounts.change { $0.figure = figure }
         myFigure = figure
         tellingFigure?.cancel()
@@ -407,6 +433,7 @@ final class AppModel {
 
     /// Nobody pressed anything when it is automatic: then a refusal is not shown.
     private func ask(_ ids: [DeviceID], isAlert: Bool, isAutomatic: Bool) async {
+        if isDemo { return askInDemo(ids, isAlert: isAlert) }
         guard !ids.isEmpty, let client else { return }
         for id in ids { asks[id, default: Asking()].begin() }
         do {
@@ -423,6 +450,14 @@ final class AppModel {
         if isAutomatic { asks = asks.filter { !ids.contains($0.key) || $0.value.isPending(now: .now) } }
         // It may have arrived meanwhile.
         showPeople()
+    }
+
+    private func askInDemo(_ ids: [DeviceID], isAlert: Bool) {
+        for id in ids {
+            let now = Date.now
+            guard let answer = demo?.ask(id, now: now) else { return }
+            asks[id, default: Asking()].took(answer, isAlert: isAlert, serverNow: Int64(now.timeIntervalSince1970), now: now)
+        }
     }
 
     private var isWaitingForSomebody: Bool {
@@ -517,7 +552,7 @@ final class AppModel {
     }
 
     /// Offered when somebody can really ask, and only until the person decides.
-    var offersNotifications: Bool { notifications == .notAsked && canAsk && !hasSkippedNotifications && !watchers.isEmpty }
+    var offersNotifications: Bool { !isDemo && notifications == .notAsked && canAsk && !hasSkippedNotifications && !watchers.isEmpty }
 
     func skipNotifications() {
         hasSkippedNotifications = true
@@ -525,7 +560,7 @@ final class AppModel {
     }
 
     /// False when the person refused them: then the end of a pause is not announced.
-    var canNotify: Bool { notifications != .refused }
+    var canNotify: Bool { !isDemo && notifications != .refused }
 
     // MARK: Server stopped
 
@@ -618,6 +653,10 @@ final class AppModel {
 
     /// The person disappears at once; the server is told as soon as it answers.
     func stopSharing(with id: DeviceID) throws {
+        if isDemo {
+            demo?.leave(id)
+            return showPeople()
+        }
         try pairing.leave(id)
         showPeople()
         let hold = BackgroundHold("goodbye")
@@ -634,6 +673,10 @@ final class AppModel {
         let now = Date.now
         let end = length.end(from: now)
         let since = pausedSince ?? now
+        if isDemo {
+            (sharingStatus.state, sharingStatus.pausedUntil, pausedSince) = (.paused, end, since)
+            return
+        }
         // Stored first, so that nothing leaves from this moment on.
         try pause.setEnd(end)
         UserDefaults.standard.set(since, forKey: "pausedSince")
@@ -653,6 +696,10 @@ final class AppModel {
     }
 
     func endPause() async {
+        if isDemo {
+            (sharingStatus.state, sharingStatus.pausedUntil, pausedSince) = (.active, nil, nil)
+            return
+        }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["pause"])
         pausedSince = nil
         try? pause.setEnd(nil)
@@ -734,3 +781,5 @@ private extension LocationController {
         record(type, detail)
     }
 }
+
+extension AppModel: Identifiable {}

@@ -33,6 +33,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,8 +44,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kit.Demo
 import kit.Permissions
 import kit.PersonCard
+import java.time.Instant
 
 private enum class WelcomeStep { NAME, PERMISSIONS, CODE }
 
@@ -73,6 +77,20 @@ fun Welcome() {
     }
 }
 
+/** For whoever has no code yet, or only wants to look. */
+@Composable
+private fun DemoButton() {
+    val route = LocalRoute.current
+    val context = LocalContext.current
+    val choices = LocalModel.current.choices
+    val focus = LocalFocusManager.current
+    BigButton(say("Prova con persone inventate", "Try it with made-up people"), Modifier.fillMaxWidth(), kind = Kind.QUIET) {
+        // The keyboard would stay above the map.
+        focus.clearFocus()
+        route.demo = AppModel(context.applicationContext, choices, Demo(Instant.now()))
+    }
+}
+
 @Composable
 private fun NameStep(next: () -> Unit) {
     val model = LocalModel.current
@@ -81,7 +99,10 @@ private fun NameStep(next: () -> Unit) {
     val focus = remember { FocusRequester() }
     Page(
         say("Come ti chiami?", "What is your name?"), leave = null,
-        footer = { BigButton(say("Continua", "Continue"), Modifier.fillMaxWidth(), kind = Kind.LAMP, isEnabled = isValid, onClick = next) },
+        footer = {
+            BigButton(say("Continua", "Continue"), Modifier.fillMaxWidth(), kind = Kind.LAMP, isEnabled = isValid, onClick = next)
+            DemoButton()
+        },
     ) {
         // The phone was erased here. The server may not know yet.
         when (model.deletion) {
@@ -263,7 +284,10 @@ private fun FirstCodeStep(back: () -> Unit) {
     val route = LocalRoute.current
     Page(
         say("Inquadra il primo codice", "Scan the first code"), back,
-        footer = { BigButton(say("Inquadra il codice", "Scan the code"), Modifier.fillMaxWidth(), Icons.scan) { route.pairing = PairingStart.SCAN } },
+        footer = {
+            BigButton(say("Inquadra il codice", "Scan the code"), Modifier.fillMaxWidth(), Icons.scan) { route.pairing = PairingStart.SCAN }
+            DemoButton()
+        },
     ) {
         Body(
             say(

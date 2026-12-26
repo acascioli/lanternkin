@@ -11,7 +11,7 @@ const folders = ["App/Sources", "PorchlightKit/Sources"];
 const allowed = [
   /^© OpenStreetMap$/, /^Server$/, /^(Lanternkin|Porchlight)$/, /^Italiano$/, /^English$/, /^(AM|PM)$/, /^Not used$/, /^Almendra-Bold$/, /^LOCATION$|^OTHER$/,
   /^shares\//, /^[A-Z]$/, /^(Eye|Ring)$/, /^Bearer /, /^Authorization$/, /^Content-Type$/, /^CFBundle\w+$/, /^CLError /, /^ZoneEventsEnded$/, /^Solo per le prove/,
-  /^APNs /, /^Figures\//, /^(Mech|Xeno|Hacker|Vigilante|Ronin)$/, /^[a-z-]+:\/\//, /^(Google Maps|HERE WeGo|Waze)$/,
+  /^APNs /, /^Figures\//, /^(Mech|Xeno|Hacker|Vigilante|Ronin)$/, /^[a-z-]+:\/\//, /^(Google Maps|HERE WeGo|Waze)$/, /^(Emma|Leo|Nora|Demo)$/,
 ];
 /** Words on the screen: a capital letter, an accent, two words in a row, a word before a number. */
 const looksLikeText = /^\s*\p{Lu}\p{Ll}|[àèéìòù]|\p{L}{2,}[,.:]? \p{L}{2,}|^\p{L}{2,} \d/u;

@@ -6,6 +6,8 @@
 |---|---|---|
 | Almendra, typeface | `ios/App/Resources/Fonts`, `android/app/src/main/res/font` | SIL Open Font License 1.1, in the first folder |
 | Map styles, made from [Protomaps Basemaps](https://github.com/protomaps/basemaps) | `ios/App/Resources/Styles` | BSD-3-Clause. Tile schema from [Tilezen](https://github.com/tilezen/vector-datasource): MIT |
+| Noto Sans, typeface, in the pieces the map reads | `ios/App/Resources/Demo/maps/fonts` | SIL Open Font License 1.1 |
+| Central Rome, from [OpenStreetMap](https://www.openstreetmap.org/copyright) data | `ios/App/Resources/Demo/maps/italy` | Open Database License 1.0. Written by `maps/build-demo.mjs` |
 | Gradle wrapper | `android/gradlew*`, `android/gradle/wrapper` | Apache-2.0 |
 
 The full texts of what is inside the iPhone app are in `ios/App/Resources/licenses.txt`, and of the Android app in `android/app/src/main/assets/licenses.txt`. The apps show them under Settings, "Licenses".

@@ -53,7 +53,10 @@ struct SettingsView: View {
                 divider
                 choice(
                     say("Dettaglio della mappa", "Map detail"),
-                    themes.isMapDetailed
+                    // The map inside the app has no house numbers.
+                    themes.isMapDetailed && model.isDemo
+                        ? say("Con edifici, attività e fermate.", "With buildings, shops and stops.")
+                        : themes.isMapDetailed
                         ? say(
                             "Con edifici, attività e fermate. Avvicinando la mappa compaiono anche i numeri civici.",
                             "With buildings, shops and stops. Zoom in to see house numbers too."
@@ -79,23 +82,32 @@ struct SettingsView: View {
                     $languages.choice, [(.automatic, say("Automatica", "Automatic")), (.italian, "Italiano"), (.english, "English")]
                 )
                 divider
-                toggle(say("Blocca Lanternkin", "Lock Lanternkin"), lockDetail, isLocking)
-                divider
-                Button(action: changeNotifications) { row(say("Avvisi", "Notifications"), model.notifications.text) }
-                divider
-                NavigationLink { StatusView(showMap: showMap) } label: {
-                    row(say("Stato dell'app", "App status"), troubleCount, hasDot: !model.troubles.isEmpty)
+                // These need a phone that really shares.
+                if !model.isDemo {
+                    toggle(say("Blocca Lanternkin", "Lock Lanternkin"), lockDetail, isLocking)
+                    divider
+                    Button(action: changeNotifications) { row(say("Avvisi", "Notifications"), model.notifications.text) }
+                    divider
+                    NavigationLink { StatusView(showMap: showMap) } label: {
+                        row(say("Stato dell'app", "App status"), troubleCount, hasDot: !model.troubles.isEmpty)
+                    }
+                    divider
                 }
-                divider
                 NavigationLink { WatchersView(showMap: showMap) } label: { row(say("Chi mi vede", "Who sees me"), watcherCount) }
                 divider
-                Button { isPairing = true } label: { row(say("Aggiungi una persona", "Add a person"), "") }
-                divider
+                if !model.isDemo {
+                    Button { isPairing = true } label: { row(say("Aggiungi una persona", "Add a person"), "") }
+                    divider
+                }
                 NavigationLink { PrivacyView() } label: { row(say("Informativa", "Privacy"), "") }
                 divider
                 NavigationLink { LicensesView() } label: { row(say("Licenze", "Licenses"), "") }
                 divider
-                Button { isLeaving = true } label: { row(say("Cancella questo telefono", "Delete this phone"), "").foregroundStyle(theme.danger) }
+                if model.isDemo {
+                    Button(action: model.leaveDemo) { row(say("Esci dalla prova", "Leave the trial"), "") }
+                } else {
+                    Button { isLeaving = true } label: { row(say("Cancella questo telefono", "Delete this phone"), "").foregroundStyle(theme.danger) }
+                }
             }
             .buttonStyle(.plain)
             if hasFailed {
@@ -433,8 +445,10 @@ struct WatchersView: View {
             ))
                 .foregroundStyle(theme.soft)
         } footer: {
-            Button { isPairing = true } label: { Label(say("Aggiungi una persona", "Add a person"), systemImage: "person.badge.plus") }
-                .buttonStyle(.big())
+            if !model.isDemo {
+                Button { isPairing = true } label: { Label(say("Aggiungi una persona", "Add a person"), systemImage: "person.badge.plus") }
+                    .buttonStyle(.big())
+            }
         }
         .alert(
             say(
