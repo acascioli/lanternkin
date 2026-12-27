@@ -13,8 +13,8 @@ android {
         minSdk = 34
         // From 37 a server on the home network needs one more permission, and the app is tested on 36.
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.11"
+        versionCode = 5
+        versionName = "1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     // The map styles are the ones of the iPhone app, and so is the map to try the app with.

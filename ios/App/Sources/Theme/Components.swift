@@ -144,16 +144,29 @@ struct Page<Content: View, Footer: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         // With large text a page can end exactly above the button: this shows that there is more.
         .scrollIndicatorsFlash(onAppear: true)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 10) { footer }
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity)
-                .background(theme.background)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Without buttons the page goes on down to the edge of the screen.
+            if Footer.self != EmptyView.self {
+                VStack(spacing: 10) { footer }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity)
+                    .background(theme.background)
+            }
         }
+        .overlay(alignment: .top) { underStatusBar }
         .background(theme.background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// What scrolls up fades out before the clock, instead of passing behind it.
+    private var underStatusBar: some View {
+        LinearGradient(colors: [theme.background, theme.background.opacity(0)], startPoint: .top, endPoint: .bottom)
+            .frame(height: 12)
+            .background(alignment: .top) { Color.clear.frame(height: 0).background(theme.background, ignoresSafeAreaEdges: .top) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
