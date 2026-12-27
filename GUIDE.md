@@ -130,7 +130,7 @@ Now the two see each other. Repeat it for every pair of people who want to see e
 | What you see | What to check |
 |---|---|
 | "check its DNS record" at the end of step 2 | The host name must point to the machine, and ports 80 and 443 must be open, also in the control panel of the provider |
-| The map is empty, or coarse where you live | On the machine: `journalctl -u porchlight-maps-update -n 20`. The first download may still be going on, or your area may be outside the boxes. If it stopped, run `install-maps.sh` again without boxes |
+| The map is empty, or coarse where you live | Open `https://lamp.example.org/maps/area.json`: if the numbers are not in the order west, south, east, north, the map is that of another place, and `install-maps.sh` must be run again with the right boxes. If they are right, on the machine: `journalctl -u porchlight-maps-update -n 20`. The first download may still be going on, or your area may be outside the boxes. If it stopped, run `install-maps.sh` again without boxes |
 | "first run server/deploy/install.sh again" | The server is older than the choice of the maps: repeat step 2, then this one |
 | "there is almost nothing in this area" | The four numbers are probably in another order: west, south, east, north |
 | The app does not accept the first code | It was already used, or an hour has passed: make another one |

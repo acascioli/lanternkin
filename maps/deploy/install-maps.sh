@@ -72,7 +72,8 @@ if [ $# -gt 0 ]; then
 	install -d -o porchlight-maps -g porchlight-maps -m 755 /var/lib/porchlight-maps
 	# What a download has already brought would be counted as room that is missing.
 	was=$(systemctl show -p ActiveState --value porchlight-maps-update.service)
-	systemctl stop porchlight-maps-update.service
+	# It would warn that the timer is still active, as it has to be.
+	systemctl stop --quiet porchlight-maps-update.service
 	rm -f /var/lib/porchlight-maps/new-*
 	echo "weighing the area"
 	if ! size=$(runuser -u porchlight-maps -- /opt/porchlight-maps/update-maps.sh size "$@"); then
