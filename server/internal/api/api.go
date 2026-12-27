@@ -63,7 +63,8 @@ type (
 	authenticated func(r *http.Request, id store.ID) (int, any, error)
 )
 
-// New answers the phones. Without a pusher nobody can be asked for a position.
+// New answers the phones. Without a pusher nobody can be asked for a position, and
+// those calls do not exist: this tells the apps not to offer it.
 func New(s *store.Store, now func() time.Time, faults *log.Logger, pusher Pusher) http.Handler {
 	srv := &server{s, now, faults, limiter{phones: map[store.ID]allowance{}}, pusher}
 	mux := http.NewServeMux()
@@ -85,8 +86,10 @@ func New(s *store.Store, now func() time.Time, faults *log.Logger, pusher Pusher
 	stopping("PUT /v1/status", srv.setStatus)
 	private("PUT /v1/positions", srv.putPositions)
 	private("GET /v1/positions", srv.positions)
-	private("PUT /v1/wake", srv.setWake)
-	private("POST /v1/asks", srv.asks)
+	if pusher != nil {
+		private("PUT /v1/wake", srv.setWake)
+		private("POST /v1/asks", srv.asks)
+	}
 	open("/", func(*http.Request) (int, any, error) { return 0, nil, notFound })
 	return mux
 }

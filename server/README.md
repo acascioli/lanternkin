@@ -4,7 +4,7 @@ It keeps the latest encrypted location of each phone, for each person who may se
 
 ## Installation
 
-You need:
+If this is your first time, follow [the guide](../GUIDE.md): it also covers the maps and the phones. You need:
 
 - a machine with **Debian** on x86-64, used for nothing else: the installation replaces the configuration of Caddy;
 - ports 80 and 443 reachable from the internet, and SSH access as root with a key;
@@ -14,13 +14,13 @@ You need:
 On the machine, once:
 
 ```bash
-apt update && apt install -y caddy curl
+apt update && apt install -y caddy curl qrencode
 ```
 
-From your computer, in the folder `server`:
+From your computer, in the root of the repository:
 
 ```bash
-deploy/install.sh root@<machine> <host name>
+server/deploy/install.sh root@<machine> <host name>
 ```
 
 The same command installs and updates. If a new version does not answer, the previous one is put back. Caddy obtains the certificate by itself.
@@ -29,33 +29,33 @@ Then install the [maps](../maps/README.md), or the app shows people on an empty 
 
 ## Asking for a fresh location
 
-Without this part everything works, but nobody can ask a phone for its location now. It needs an APNs key of your Apple developer account, limited to your app and to production. The `.p8` file can be downloaded only once.
+Without this part everything works, but nobody can ask a phone for its location now, and the apps do not offer it. It needs an APNs key of the Apple developer account that publishes the app, limited to that app and to production: with an app published by somebody else it cannot work. The `.p8` file can be downloaded only once.
 
 The service can talk only to its own machine and to Apple, so names must be resolved on the machine itself. If `/etc/resolv.conf` has no address that begins with 127, run `apt install systemd-resolved` there first.
 
 Then, from your computer:
 
 ```bash
-deploy/apns.sh root@<machine> <.p8 file> <key id> <team id> <app id>
+server/deploy/apns.sh root@<machine> <.p8 file> <key id> <team id> <app id>
 ```
 
 Give your own app identifier as the last value. The key goes to `/etc/porchlight`, readable only by root, and systemd hands it to the service. The same command opens the way to Apple's network (`17.0.0.0/8`), which is otherwise closed. If the server does not start, everything is put back. Updates with `install.sh` do not touch it.
 
 It works with apps installed through TestFlight. One installed directly from Xcode is registered with Apple's test service, which this server does not use.
 
-To go back: `deploy/apns.sh root@<machine> remove`.
+To go back: `server/deploy/apns.sh root@<machine> remove`.
 
 ## Commands on the machine
 
 Run them as the user `porchlight`, never as root, or the service can lose access to its own files.
 
-A code for the first phone, valid for one hour and one use:
+A code for the first phone, valid for one hour and one use, is made from your computer, which draws it in the terminal:
 
 ```bash
-runuser -u porchlight -- env DATABASE=/var/lib/porchlight/server.db /opt/porchlight/server invite
+server/deploy/first-code.sh root@<machine> <host name>
 ```
 
-The app scans it as a QR code. On a Mac, `tools/first-phone/show.swift` asks the server for a code and shows it.
+On a Mac, `tools/first-phone/show.swift` shows it in a window instead.
 
 A lost or stolen phone: `list` shows the phones with their id, `remove` takes one away with its shares and locations. It takes effect at once:
 

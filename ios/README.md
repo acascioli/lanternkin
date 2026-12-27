@@ -51,7 +51,7 @@ Without a command it prints all the others.
 
 ## First phone
 
-With the server installed, this shows on the Mac the code to scan. It is valid for one hour and one use:
+With the server installed, this shows the code to scan in a window of the Mac. It is valid for one hour and one use. [`server/deploy/first-code.sh`](../GUIDE.md#5-connect-the-first-phone) draws it in the terminal, also on Linux:
 
 ```bash
 swift tools/first-phone/show.swift root@<machine> https://<host name>

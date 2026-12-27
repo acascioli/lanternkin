@@ -91,9 +91,6 @@ func (s *server) asks(r *http.Request, id store.ID) (int, any, error) {
 // ask returns what the phone is told, and when the last request left.
 // "unavailable" does not say why.
 func (s *server) ask(ctx context.Context, from, to store.ID, alert bool) (string, time.Time) {
-	if s.push == nil {
-		return "unavailable", time.Time{}
-	}
 	kind, send := store.Wake, s.push.Wake
 	if alert {
 		kind, send = store.Alert, s.push.Alert

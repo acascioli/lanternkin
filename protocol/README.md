@@ -127,7 +127,7 @@ Caddy can answer by itself, for example with 502 during an update: the body is t
 - **Locations:** one for each pair of sender and recipient, the new one replaces the previous one. They expire after 7 days. `notShared` lists the recipients without an active share: their boxes are not kept.
 - **Pause or missing permission:** they delete the locations sent by the phone. While they last, the server refuses new ones and does not show those of the others.
 - **Requests for a location:** to the same phone, whoever makes them, one silent request every 20 minutes and one notification every 30. The phone answers at most once every 10 minutes, and does not answer while paused. When moving it does nothing: it is already sending.
-- **Older server:** it answers 404 to `PUT /v1/wake` and `POST /v1/asks`. The app hides the requests.
+- **Older server, or one without a key of Apple:** it answers 404 to `PUT /v1/wake` and `POST /v1/asks`. The app hides the requests. To find out without waking anybody it sends an empty list of `ids`, which a server with a key refuses with 400.
 - **End of a pause:** the phone declares it with `PUT /v1/status`. When the time is up the server does not change the state by itself.
 
 ### Order of requests

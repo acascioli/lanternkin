@@ -22,7 +22,7 @@ Please do not open a public issue. Use "Report a vulnerability" in the Security 
 - **Availability.** The server can withhold locations or refuse requests.
 - **What others do with your location.** Whoever you share with can keep it or pass it on.
 - **Who joins the server.** Every registered phone can invite others without asking its owner. They see nobody until somebody pairs with them.
-- **The maps from strangers.** The map server asks for no password. Whoever knows its address can download from it.
+- **The maps from strangers.** The map server asks for no password. Whoever knows its address can download from it, and read which areas are detailed. That tells roughly where your family lives, so choose a region or a country, not a few streets.
 - **An unlocked phone**, or one controlled by somebody else. The optional lock covers the screen only.
 - **Coercion.** Lanternkin is for adults who agree to share. It cannot tell whether somebody was forced to.
 

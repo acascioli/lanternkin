@@ -4,7 +4,7 @@ import SwiftUI
 
 /// First launch: name, permission, and the first code.
 struct WelcomeFlow: View {
-    private enum Step: Hashable { case permission, pairing }
+    private enum Step: Hashable { case permission, pairing, server }
 
     let finished: () -> Void
     @State private var path: [Step] = []
@@ -17,7 +17,8 @@ struct WelcomeFlow: View {
                 .navigationDestination(for: Step.self) { step in
                     switch step {
                     case .permission: PermissionStep { path.append(.pairing) }
-                    case .pairing: FirstCodeStep(name: name, tryIt: startDemo, finished: finished)
+                    case .pairing: FirstCodeStep(name: name, tryIt: startDemo, explain: { path.append(.server) }, finished: finished)
+                    case .server: ServerStep()
                     }
                 }
         }
@@ -189,6 +190,7 @@ private struct FirstCodeStep: View {
     @Environment(\.theme) private var theme
     let name: String
     let tryIt: () -> Void
+    let explain: () -> Void
     let finished: () -> Void
     @State private var isPairing = false
 
@@ -203,6 +205,17 @@ private struct FirstCodeStep: View {
                 "If you are the first person, you get the code from whoever runs the server."
             ))
                 .foregroundStyle(theme.soft)
+            Button(action: explain) {
+                HStack {
+                    Text(say("Non hai ancora un server?", "No server yet?")).fontWeight(.semibold)
+                    Spacer(minLength: 12)
+                    Image(systemName: "chevron.right").foregroundStyle(theme.soft).accessibilityHidden(true)
+                }
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 56)
+                .background(theme.fill, in: .rect(cornerRadius: 16))
+            }
             Text(say(
                 "Il codice si legge solo di persona: così solo i vostri telefoni possono leggere le posizioni.",
                 "The code is scanned only in person: this way only your phones can read the locations."
@@ -216,5 +229,45 @@ private struct FirstCodeStep: View {
         .fullScreenCover(isPresented: $isPairing) {
             PairingFlow(start: .scan, name: name, registered: finished).themed()
         }
+    }
+}
+
+/// For whoever finds the app before knowing anybody who uses it.
+private struct ServerStep: View {
+    @Environment(\.theme) private var theme
+    private static let guide = URL(string: "https://github.com/acascioli/lanternkin/blob/main/GUIDE.md")!
+
+    var body: some View {
+        Page(title: say("Che cosa serve", "What you need")) {
+            Text(say(
+                "Lanternkin non ha un server pubblico: ogni famiglia usa il proprio. Basta che lo installi una persona sola.",
+                "Lanternkin has no public server: every family uses its own. One person installs it for everybody."
+            ))
+            step(1, say("Il server", "The server"), say(
+                "Una piccola macchina Debian sempre accesa, con un indirizzo in rete. La guida dice quali comandi dare.",
+                "A small Debian machine that is always on, with an address on the internet. The guide has the commands to run."
+            ))
+            step(2, say("Le mappe", "The maps"), say(
+                "Si sceglie di quali zone avere strade ed edifici: una regione, un paese o più di uno.",
+                "You choose which areas have streets and buildings: a region, a country, or more than one."
+            ))
+            step(3, say("Il primo codice", "The first code"), say(
+                "Lo crea il server, e lo inquadra il primo telefono. Da lì ogni telefono può aggiungere il successivo.",
+                "The server makes it, and the first phone scans it. From then on every phone can add the next one."
+            ))
+        } footer: {
+            Link(say("Apri la guida (in inglese)", "Open the guide"), destination: Self.guide).buttonStyle(.big(.lamp))
+        }
+    }
+
+    private func step(_ number: Int, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text(number, format: .number).font(theme.title(22)).monospacedDigit().foregroundStyle(theme.soft).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).fontWeight(.semibold)
+                Text(text).foregroundStyle(theme.soft)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

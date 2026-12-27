@@ -24,11 +24,24 @@ SERVER_HOST {
 		header Cache-Control "public, max-age=2592000"
 		file_server
 	}
+	# Where the map is detailed: the apps read it before they draw.
+	handle /maps/area.json {
+		uri strip_prefix /maps
+		root * /var/lib/porchlight-maps
+		header Cache-Control "no-cache"
+		file_server
+	}
 	handle /maps/* {
 		uri strip_prefix /maps
 		reverse_proxy 127.0.0.1:8789 {
 			header_up -X-Forwarded-For
 			header_down Cache-Control "public, max-age=604800"
+			# Where there is nothing today there can be a map tomorrow: the area can change.
+			@empty status 204
+			handle_response @empty {
+				header Cache-Control "no-cache"
+				respond 204
+			}
 		}
 	}
 	handle {

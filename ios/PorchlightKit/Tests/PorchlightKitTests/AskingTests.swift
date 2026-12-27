@@ -162,6 +162,17 @@ private func answer(_ result: AskAnswer.Result, _ askedAt: Int64? = serverStart)
         #expect(server.requests[0].json["alert"] as? Bool == false)
     }
 
+    /// The button is shown only where it can work, and finding out must wake nobody.
+    @Test func findsOutWhetherTheServerCanAsk() async {
+        server.answer("POST /v1/asks", .problem(400, "bad_request"))
+        #expect(await client.canAsk() == true)
+        #expect((server.requests[0].json["ids"] as? [String])?.isEmpty == true)
+        server.answer("POST /v1/asks", .problem(404, "not_found"))
+        #expect(await client.canAsk() == false)
+        server.answer("POST /v1/asks", .problem(503, "busy"))
+        #expect(await client.canAsk() == nil)
+    }
+
     /// The server of version 0.2 does not know the call.
     @Test func anOldServerIsRecognised() async {
         server.answer("PUT /v1/wake", .problem(404, "not_found"))

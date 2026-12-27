@@ -107,15 +107,21 @@ func TestAskingForAFreshPosition(t *testing.T) {
 	}
 }
 
+// The apps hide the button when they get this answer. Otherwise they would blame the other phone.
+// They find out with an empty list, which wakes nobody.
 func TestWithoutAKeyNobodyCanBeAsked(t *testing.T) {
 	s := start(t)
 	a, b := s.phone(), s.phone()
 	s.share(a, b)
-	s.wake(b)
-	s.results(s.ask(a, false, b), "unavailable")
-	// When the key arrives the turn has not been used.
+	s.want(404, "not_found", b.token, "PUT", "/v1/wake", object{"token": random(32), "alerts": true})
+	s.want(404, "not_found", a.token, "POST", "/v1/asks", object{"ids": []string{b.id}, "alert": false})
+	s.want(404, "not_found", a.token, "POST", "/v1/asks", object{"ids": []string{}, "alert": false})
+}
+
+func TestAnEmptyListTellsThatThereIsAKey(t *testing.T) {
+	s := start(t)
 	s.withApple()
-	s.results(s.ask(a, false, b), "sent")
+	s.want(400, "bad_request", s.phone().token, "POST", "/v1/asks", object{"ids": []string{}, "alert": false})
 }
 
 func TestAPausedPhoneIsNotAsked(t *testing.T) {

@@ -22,6 +22,8 @@ import kit.Demo
 import kit.Figure
 import kit.FileVault
 import kit.Inbox
+import kit.MapArea
+import kit.MapAreaStore
 import kit.OutageWatch
 import kit.Pairing
 import kit.PairingProblem
@@ -104,6 +106,10 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
     /** Known from the first code on: the maps are there too. */
     var server by mutableStateOf<ServerAddress?>(null)
         private set
+
+    /** Where that server has a detailed map. */
+    var mapArea by mutableStateOf(MapArea.ITALY)
+        private set
     var people by mutableStateOf<List<PersonRow>>(emptyList())
         private set
     var sharingStatus by mutableStateOf(Sharing.Status())
@@ -134,9 +140,12 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
     var asks by mutableStateOf<Map<DeviceId, Asking>>(emptyMap())
         private set
 
-    /** False with a server older than the app. */
-    var canAsk by mutableStateOf(true)
+    /** False until the server says so: an older one, or one without a key of Apple, cannot. */
+    var canAsk by mutableStateOf(demo != null)
         private set
+
+    /** The server has said whether it can ask, since the app was opened. */
+    private var knowsCanAsk = false
     var deletion by mutableStateOf(Deletion.NONE)
         private set
 
@@ -159,6 +168,8 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
     private val sharing: Sharing
     private val inbox: Inbox
     private val outage: OutageWatch
+    private val areas: MapAreaStore
+    private var askingArea: Job? = null
     private var reading: Job? = null
     private var tellingFigure: Job? = null
     private var isDeleting = false
@@ -182,6 +193,7 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
         )
         pause = PauseStore(folder)
         outage = OutageWatch(folder)
+        areas = MapAreaStore(folder)
         pairing = Pairing(accounts)
         inbox = Inbox(accounts, folder, clock = ::sinceBoot)
         sharing = Sharing(
@@ -260,6 +272,7 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
                 myFigure = account.figure
                 myCode = account.identity.id.code
                 server = account.server
+                mapArea = areas.area(account.server) ?: MapArea.ITALY
                 stage = if (account.isRegistered || accounts.people.all.isNotEmpty()) Stage.READY else Stage.NEW
             }
             is AccountState.New -> {
@@ -396,17 +409,32 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
         showPeople()
         endPauseIfOver()
         scope.launch { sendIfOld() }
+        askMapArea()
+        knowsCanAsk = false
         startReading(asksOld = true)
+    }
+
+    /** Whoever runs the server can change it at any time. */
+    private fun askMapArea() {
+        val server = (accounts.load() as? AccountState.Ready)?.account?.server ?: return
+        askingArea?.cancel()
+        askingArea = scope.launch {
+            val area = MapArea.askedOf(server) ?: return@launch
+            mapArea = area
+            areas.keep(area, server)
+        }
     }
 
     private fun startReading(asksOld: Boolean = false) {
         reading?.cancel()
         reading = scope.launch {
             read()
+            learnCanAsk()
             if (asksOld) askOldPositions()
             while (isActive) {
                 delay(if (isWaitingForSomebody) READ_OFTEN_EVERY else READ_EVERY)
                 read()
+                learnCanAsk()
             }
         }
     }
@@ -575,6 +603,16 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
         }
     }
 
+    private suspend fun learnCanAsk() {
+        if (knowsCanAsk) return
+        val phone = myCode
+        val answer = client()?.canAsk() ?: return
+        // It may be about a phone erased meanwhile.
+        if (phone != myCode) return
+        canAsk = answer
+        knowsCanAsk = true
+    }
+
     /** The map has just been opened: whoever has an old position is asked for another one. */
     private suspend fun askOldPositions() {
         if (!canAsk || isHidden || readingProblem != null) return
@@ -679,6 +717,10 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
         quietly { pause.set(null) }
         tracker.alarms.setPauseEnd(null)
         outage.worked()
+        askingArea?.cancel()
+        areas.erase()
+        canAsk = false
+        knowsCanAsk = false
         loadAccount()
         // Nobody is registered any more: this stops the sensors and the service.
         follow()
@@ -719,6 +761,8 @@ class AppModel(private val context: Context, val choices: Choices = Choices(cont
     suspend fun scan(text: String, name: String): Scanned = toTheEnd {
         val result = pairing.scan(text, name)
         loadAccount()
+        askMapArea()
+        knowsCanAsk = false
         follow()
         result
     }

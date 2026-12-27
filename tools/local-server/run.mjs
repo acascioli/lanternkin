@@ -22,7 +22,7 @@ createServer(async (incoming, outgoing) => {
   if (incoming.url.startsWith("/maps/")) {
     try {
       const answer = await fetch(process.env.MAPS + incoming.url);
-      const headers = { "Content-Type": answer.headers.get("content-type") ?? "application/octet-stream", "Cache-Control": "max-age=3600" };
+      const headers = { "Content-Type": answer.headers.get("content-type") ?? "application/octet-stream", "Cache-Control": answer.headers.get("cache-control") ?? "max-age=3600" };
       outgoing.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()));
     } catch {
       outgoing.writeHead(502).end();

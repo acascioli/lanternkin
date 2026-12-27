@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kit.DemoMap
 import kit.Figure
 import kit.Language
+import kit.MapArea
 import kit.PinLayout
 import kit.Place
 import kit.Point
@@ -106,13 +107,13 @@ private val Place.latLng get() = LatLng(lat, lon)
 
 @Composable
 fun FamilyMap(
-    server: ServerAddress, isDetailed: Boolean, pins: List<Pin>, target: MapTarget, covered: Covered, eyes: MapEyes, compass: Compass,
-    select: (DeviceId) -> Unit,
+    server: ServerAddress, area: MapArea, isDetailed: Boolean, pins: List<Pin>, target: MapTarget, covered: Covered, eyes: MapEyes,
+    compass: Compass, select: (DeviceId) -> Unit,
 ) {
     val context = LocalContext.current
     val theme = theme
     val language = Words.language
-    val keeper = remember { MapKeeper(context, eyes) }
+    val keeper = remember { MapKeeper(context, eyes, area) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(keeper) {
         val observer = LifecycleEventObserver { _, event -> keeper.follow(event) }
@@ -124,7 +125,7 @@ fun FamilyMap(
         }
     }
     SideEffect {
-        keeper.setStyle(server, theme, language)
+        keeper.setStyle(Look(server, area, theme, language))
         keeper.showDetails(isDetailed)
         keeper.show(pins, theme)
         keeper.look(target, covered)
@@ -143,15 +144,20 @@ fun forgetTiles(context: Context) {
 /** Milliseconds after which the last frame of the map has surely been handed over. */
 private const val SETTLED = 100L
 
+/** Everything that is written in the style. */
+private data class Look(val server: ServerAddress, val area: MapArea, val theme: Theme, val language: Language)
+
+private val MapArea.camera get() = CameraPosition.Builder().target(start.center.latLng).zoom(start.zoom).build()
+
 /** Holds the map, which is not made of Compose, and gives it what changes. */
 @SuppressLint("ViewConstructor")
-private class MapKeeper(private val context: Context, private val eyes: MapEyes) {
+private class MapKeeper(private val context: Context, private val eyes: MapEyes, area: MapArea) {
     val view: MapView
     private var map: MapLibreMap? = null
     private var style: Style? = null
     private var reached = Lifecycle.State.INITIALIZED
 
-    private var styleKey: Any? = null
+    private var look: Look? = null
     private var isDetailed = false
     private var theme = Theme.DAY
     private var pins: List<Pin> = emptyList()
@@ -175,7 +181,7 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
             // The credit is always written on the map, by the screen.
             .attributionEnabled(false)
             .maxZoomPreference(18.0)
-            .camera(CameraPosition.Builder().target(LatLng(42.2, 12.6)).zoom(4.6).build())
+            .camera(area.camera)
         view = MapView(context, options)
         // The people are read one by one from what is drawn over it.
         view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -212,8 +218,8 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
                 limit()
                 eyes.moves++
             }
-            styleKey = null
-            wanted?.let { (server, theme, language) -> setStyle(server, theme, language) }
+            look = null
+            wanted?.let(::setStyle)
         }
     }
 
@@ -242,27 +248,36 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
 
     // Style
 
-    private var wanted: Triple<ServerAddress, Theme, Language>? = null
+    private var wanted: Look? = null
 
-    fun setStyle(server: ServerAddress, theme: Theme, language: Language) {
-        val key = Triple(server, theme, language)
-        wanted = key
+    fun setStyle(new: Look) {
+        wanted = new
         val map = map ?: return
-        if (key == styleKey) return
-        styleKey = key
+        val old = look
+        if (new == old) return
+        look = new
         style = null
-        if (server == ServerAddress.DEMO) {
+        if (new.server == ServerAddress.DEMO) {
             limitedZoom = null
             limit()
+        } else if (new.area != old?.area) {
+            goToStart()
         }
-        map.setStyle(Style.Builder().fromJson(text(theme.map, server, language))) { loaded ->
+        map.setStyle(Style.Builder().fromJson(text(new))) { loaded ->
             style = loaded
             applyDetails()
             drawAreas()
             // Before the style is there the map does not change its zoom.
+            goToStart()
             if (isFollowing) move(animated = false)
             eyes.moves++
         }
+    }
+
+    /** The server can say late where its map is. Whoever has nobody to look at would stay over another country. */
+    private fun goToStart() {
+        val look = look ?: return
+        if (!hasLooked && isFollowing && look.server != ServerAddress.DEMO) map?.cameraPosition = look.area.camera
     }
 
     /** The zoom at which the limits below were counted. */
@@ -275,7 +290,7 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
      */
     private fun limit() {
         val map = map ?: return
-        if (wanted?.first != ServerAddress.DEMO || view.height == 0) return
+        if (wanted?.server != ServerAddress.DEMO || view.height == 0) return
         val zoom = map.cameraPosition.zoom
         if (limitedZoom?.let { abs(it - zoom) < 0.01 } == true) return
         limitedZoom = zoom
@@ -287,12 +302,13 @@ private class MapKeeper(private val context: Context, private val eyes: MapEyes)
         map.setLatLngBoundsForCameraTarget(LatLngBounds.from(reach.north, reach.east, reach.south, reach.west))
     }
 
-    private fun text(name: String, server: ServerAddress, language: Language): String {
-        var text = context.assets.open("$name.json").bufferedReader().use { it.readText() }.replace("{server}", server.text)
+    private fun text(look: Look): String {
+        var text = context.assets.open("${look.theme.map}.json").bufferedReader().use { it.readText() }
+        text = look.area.writtenIn(text).replace("{server}", look.server.text)
         // The map inside the app stops one level earlier.
-        if (server == ServerAddress.DEMO) text = text.replace("\"maxzoom\":15", "\"maxzoom\":14")
+        if (look.server == ServerAddress.DEMO) text = text.replace("\"maxzoom\":15", "\"maxzoom\":14")
         // Names are chosen in this order: Italian, English, the one of the place. Streets and shops only have the last.
-        return if (language == Language.ITALIAN) text else text.replace("[\"get\",\"name:it\"],", "")
+        return if (look.language == Language.ITALIAN) text else text.replace("[\"get\",\"name:it\"],", "")
     }
 
     fun showDetails(wanted: Boolean) {

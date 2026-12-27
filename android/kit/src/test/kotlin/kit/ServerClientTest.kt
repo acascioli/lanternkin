@@ -130,6 +130,18 @@ class ServerClientTest {
         assertEquals(json("""{"ids":["${anna.hex}","${marco.hex}","${luca.hex}"],"alert":false}"""), server.requests[0].json)
     }
 
+    /** The button is shown only where it can work, and finding out must wake nobody. */
+    @Test
+    fun findsOutWhetherTheServerCanAsk() = runBlocking {
+        server.answer("POST /v1/asks", problem(400, "bad_request"))
+        assertEquals(true, client.canAsk())
+        assertEquals(json("""{"ids":[],"alert":false}"""), server.requests[0].json)
+        server.answer("POST /v1/asks", problem(404, "not_found"))
+        assertEquals(false, client.canAsk())
+        server.answer("POST /v1/asks", problem(503, "busy"))
+        assertEquals(null, client.canAsk())
+    }
+
     /** The server of version 0.2 does not know the call. */
     @Test
     fun anOldServerIsRecognised() = runBlocking {

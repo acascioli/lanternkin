@@ -1,14 +1,14 @@
 // Writes the three map styles of the app. Usage: npm install && node build-styles.mjs
 //
 // "{server}" in the addresses is replaced by the app with the server read from
-// the QR code. The world is drawn first and coarsely, Italy over it in detail.
+// the QR code, "{bounds}" and "{area}" with where that server has a detailed map.
+// The world is drawn first and coarsely, that area over it in detail. Its source
+// is called "italy" because the first servers had nothing else.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { layers, namedFlavor } from "@protomaps/basemaps";
 
 const out = new URL("../ios/App/Resources/Styles/", import.meta.url);
-/** The box that maps/deploy/update-maps.sh cuts out for Italy. */
-const ITALY = [6.5, 35.3, 18.7, 47.2];
-/** The world has tiles down to this zoom, Italy from the next one. */
+/** The world has tiles down to this zoom, the detailed area from the next one. */
 const WORLD_ZOOM = 6;
 
 const palettes = {
@@ -79,10 +79,8 @@ function clean(layer) {
 function world(layer) {
   const base = { ...layer, id: `world_${layer.id}` };
   if (layer.type !== "symbol") return [base];
-  // Beyond the last zoom of the world, names inside Italy come from the other source.
-  const [w, s, e, n] = ITALY;
-  const box = { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] };
-  const outside = ["!", ["within", box]];
+  // Beyond the last zoom of the world, names inside the detailed area come from the other source.
+  const outside = ["!", ["within", { type: "MultiPolygon", coordinates: "{area}" }]];
   return [
     { ...base, maxzoom: WORLD_ZOOM + 1 },
     { ...base, id: `${base.id}_outside`, minzoom: WORLD_ZOOM + 1, filter: layer.filter ? ["all", asExpression(layer.filter), outside] : outside },
@@ -206,7 +204,7 @@ function style(id, c) {
     glyphs: "{server}/maps/fonts/{fontstack}/{range}.pbf",
     sources: {
       world: { type: "vector", tiles: tiles("world"), minzoom: 0, maxzoom: WORLD_ZOOM, attribution: credit },
-      italy: { type: "vector", tiles: tiles("italy"), minzoom: WORLD_ZOOM + 1, maxzoom: 15, bounds: ITALY, attribution: credit },
+      italy: { type: "vector", tiles: tiles("italy"), minzoom: WORLD_ZOOM + 1, maxzoom: 15, bounds: "{bounds}", attribution: credit },
     },
     layers: [
       ...coarse.filter((layer) => !isLabel(layer)), ...ground,

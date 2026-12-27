@@ -75,7 +75,7 @@ struct HomeView: View {
             // iOS also starts the app without showing it. A map made then never shows its pins, and asks for tiles nobody sees.
             if hasBeenOpened, let server = model.server {
                 FamilyMap(
-                    server: server, isDetailed: themes.isMapDetailed, language: LanguageStore.shared.current,
+                    server: server, area: model.mapArea, isDetailed: themes.isMapDetailed, language: LanguageStore.shared.current,
                     pins: model.isHidden ? [] : pins, target: target,
                     covered: UIEdgeInsets(top: topInset + (theme.isEye ? 150 : 60), left: 0, bottom: panelHeight + bottomInset + demoSignHeight, right: 0),
                     eyes: eyes, compass: model.location.compass, select: { choose($0) }

@@ -7,6 +7,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +30,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +53,7 @@ import kit.Permissions
 import kit.PersonCard
 import java.time.Instant
 
-private enum class WelcomeStep { NAME, PERMISSIONS, CODE }
+private enum class WelcomeStep { NAME, PERMISSIONS, CODE, SERVER }
 
 /** First launch: name, permissions, and the first code. */
 @Composable
@@ -72,7 +76,8 @@ fun Welcome() {
         when (shown) {
             WelcomeStep.NAME -> NameStep { step = WelcomeStep.PERMISSIONS }
             WelcomeStep.PERMISSIONS -> PermissionStep(back) { step = WelcomeStep.CODE }
-            WelcomeStep.CODE -> FirstCodeStep(back)
+            WelcomeStep.CODE -> FirstCodeStep(back) { step = WelcomeStep.SERVER }
+            WelcomeStep.SERVER -> ServerStep(back)
         }
     }
 }
@@ -280,7 +285,7 @@ private fun Need(icon: ImageVector, title: String, isDone: Boolean, text: String
 }
 
 @Composable
-private fun FirstCodeStep(back: () -> Unit) {
+private fun FirstCodeStep(back: () -> Unit, explain: () -> Unit) {
     val route = LocalRoute.current
     Page(
         say("Inquadra il primo codice", "Scan the first code"), back,
@@ -301,11 +306,79 @@ private fun FirstCodeStep(back: () -> Unit) {
                 "If you are the first person, you get the code from whoever runs the server.",
             ),
         )
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(theme.fill).clickable(role = Role.Button, onClick = explain)
+                .heightIn(min = 56.dp).padding(horizontal = 18.dp, vertical = 12.dp),
+            Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+        ) {
+            Text(say("Non hai ancora un server?", "No server yet?"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+            Sign(Icons.next, size = 20.dp, color = theme.soft)
+        }
         Soft(
             say(
                 "Il codice si legge solo di persona: così solo i vostri telefoni possono leggere le posizioni.",
                 "The code is scanned only in person: this way only your phones can read the locations.",
             ),
         )
+    }
+}
+
+private const val GUIDE = "https://github.com/acascioli/lanternkin/blob/main/GUIDE.md"
+
+/** For whoever finds the app before knowing anybody who uses it. */
+@Composable
+private fun ServerStep(back: () -> Unit) {
+    val links = LocalUriHandler.current
+    Page(
+        say("Che cosa serve", "What you need"), back,
+        footer = {
+            BigButton(say("Apri la guida (in inglese)", "Open the guide"), Modifier.fillMaxWidth(), kind = Kind.LAMP) {
+                // Without a browser there is nothing to open it with.
+                runCatching { links.openUri(GUIDE) }
+            }
+        },
+    ) {
+        Body(
+            say(
+                "Lanternkin non ha un server pubblico: ogni famiglia usa il proprio. Basta che lo installi una persona sola.",
+                "Lanternkin has no public server: every family uses its own. One person installs it for everybody.",
+            ),
+        )
+        Step(
+            1, say("Il server", "The server"),
+            say(
+                "Una piccola macchina Debian sempre accesa, con un indirizzo in rete. La guida dice quali comandi dare.",
+                "A small Debian machine that is always on, with an address on the internet. The guide has the commands to run.",
+            ),
+        )
+        Step(
+            2, say("Le mappe", "The maps"),
+            say(
+                "Si sceglie di quali zone avere strade ed edifici: una regione, un paese o più di uno.",
+                "You choose which areas have streets and buildings: a region, a country, or more than one.",
+            ),
+        )
+        Step(
+            3, say("Il primo codice", "The first code"),
+            say(
+                "Lo crea il server, e lo inquadra il primo telefono. Da lì ogni telefono può aggiungere il successivo.",
+                "The server makes it, and the first phone scans it. From then on every phone can add the next one.",
+            ),
+        )
+    }
+}
+
+@Composable
+private fun Step(number: Int, title: String, text: String) {
+    Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp)) {
+        // Digits as wide as each other, or the texts would not line up.
+        Text(
+            "$number", Modifier.clearAndSetSemantics {}, color = theme.soft, fontWeight = FontWeight.Bold,
+            style = Letters.strong.copy(fontSize = 22.sp, lineHeight = 26.sp, fontFeatureSettings = "tnum"),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(text, color = theme.soft)
+        }
     }
 }

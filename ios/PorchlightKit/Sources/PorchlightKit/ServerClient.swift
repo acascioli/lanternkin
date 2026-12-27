@@ -162,6 +162,21 @@ public struct ServerClient: Sendable {
         })
     }
 
+    /// Whether this server can reach the other phones: not when it is an old one, or has no key of Apple. Asking
+    /// nobody is refused by those that can. Nil without a clear answer.
+    public func canAsk() async -> Bool? {
+        do throws(ServerError) {
+            _ = try await ask([], alert: false)
+            return true
+        } catch .notFound {
+            return false
+        } catch .refused {
+            return true
+        } catch {
+            return nil
+        }
+    }
+
     // MARK: One request
 
     private func list<Item, Value>(_ items: [Item], _ value: (Item) -> Value?) throws(ServerError) -> [Value] {

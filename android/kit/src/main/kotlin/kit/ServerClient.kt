@@ -125,6 +125,21 @@ class ServerClient(private val server: ServerAddress, private val token: Secret,
             )
         }
 
+    /**
+     * Whether this server can reach the other phones: not when it is an old one, or has no key of Apple. Asking
+     * nobody is refused by those that can. Null without a clear answer.
+     */
+    suspend fun canAsk(): Boolean? = try {
+        ask(emptyList(), alert = false)
+        true
+    } catch (_: ServerError.NotFound) {
+        false
+    } catch (_: ServerError.Refused) {
+        true
+    } catch (_: ServerError) {
+        null
+    }
+
     // MARK: One request
 
     private inline fun <reified T> body(value: T): ByteArray = Json.encodeToString(value).toByteArray()

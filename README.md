@@ -24,7 +24,7 @@ Early, and used by one family. Expect rough edges.
 | iPhone app (iOS 18 or later) | Works, tested through TestFlight |
 | Server (Go, SQLite) | Works |
 | Android app (Android 14 or later, no Google services) | Works on the emulator, not yet tried on a real phone |
-| Maps | Italy in detail, the rest of the world coarsely. Other countries need [a few changes](maps/README.md#another-country) |
+| Maps | Any area of the world in detail, [chosen by whoever installs the server](GUIDE.md#3-choose-the-maps), and the rest coarsely |
 
 **Nobody independent has reviewed the security of Lanternkin.** The design uses libsodium and is described in [`protocol/`](protocol/README.md), its limits in [SECURITY.md](SECURITY.md). Please read them before you rely on it.
 
@@ -32,10 +32,12 @@ There is no public app or public server. To use Lanternkin you build the app wit
 
 ## Get started
 
-1. [Install the server](server/README.md) on a small Debian machine with a host name.
-2. [Install the maps](maps/README.md) on the same machine.
+**[The guide](GUIDE.md) goes step by step from nothing to two phones that see each other.** In short:
+
+1. [Install the server](GUIDE.md#2-install-the-server) on a small Debian machine with a host name.
+2. [Choose the maps](GUIDE.md#3-choose-the-maps) and install them on the same machine.
 3. Build the app and install it: [on an iPhone](ios/README.md), directly or through TestFlight, or [on an Android phone](android/README.md).
-4. Show the first code with `tools/first-phone/show.swift` and scan it. From then on every phone can invite the next one.
+4. [Show the first code](GUIDE.md#5-connect-the-first-phone) and scan it. From then on every phone can invite the next one.
 
 The first screen of both apps also has "Try it with made-up people": a map of central Rome with three people who do not exist. It needs no server and sends nothing.
 

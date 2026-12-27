@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs or updates the server on a Debian machine that already runs Caddy.
-# Run from the Mac: install.sh <ssh target> <host name>
+# Run from your computer: install.sh <ssh target> <host name>
 # It replaces /etc/caddy/Caddyfile: the machine must not serve other sites.
 # When the new version does not answer, the previous one is put back.
 set -eu

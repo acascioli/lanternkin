@@ -5,6 +5,7 @@ import Network
 import Observation
 import PorchlightKit
 import SealedMessage
+import StoreKit
 import UIKit
 import UserNotifications
 
@@ -43,6 +44,8 @@ final class AppModel {
     private(set) var myFigure: Figure?
     /// Known from the first code on: the maps are there too.
     private(set) var server: URL?
+    /// Where that server has a detailed map.
+    private(set) var mapArea = MapArea.italy
     private(set) var people: [PersonRow] = []
     private(set) var sharingStatus = Sharing.Status()
     private(set) var readingProblem: PairingProblem?
@@ -61,8 +64,8 @@ final class AppModel {
     private(set) var hasSkippedNotifications = UserDefaults.standard.bool(forKey: "skipsNotifications")
     /// The requests for a fresh position still shown.
     private(set) var asks: [DeviceID: Asking] = [:]
-    /// False with a server older than the app.
-    private(set) var canAsk = true
+    /// False until the server says so: an older one, or one without a key of Apple, cannot.
+    private(set) var canAsk = false
     private(set) var deletion = Deletion.none
     /// What the administrator of the server needs to remove this phone.
     private(set) var myCode = ""
@@ -83,12 +86,17 @@ final class AppModel {
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private let askLimit: AskLimit
     @ObservationIgnored private let outage: OutageWatch
+    @ObservationIgnored private let areas: MapAreaStore
+    @ObservationIgnored private var askingArea: Task<Void, Never>?
     @ObservationIgnored private var wakeToken: Data?
     @ObservationIgnored private var isWakeTokenSent = false
     @ObservationIgnored private var isSendingWakeToken = false
+    /// The server has said whether it can ask, since the app was opened.
+    @ObservationIgnored private var knowsCanAsk = false
     @ObservationIgnored private var isDeleting = false
     @ObservationIgnored private var tellingFigure: Task<Void, Never>?
-    @ObservationIgnored private let daysLeft: Int?
+    /// Only for a version that expires.
+    private var daysLeft: Int?
 
     private static let refreshID = "app.porchlightmap.mobile.refresh"
     private static let readEvery = Duration.seconds(15)
@@ -98,6 +106,7 @@ final class AppModel {
     init(demo: Demo? = nil) {
         self.demo = demo
         isDemo = demo != nil
+        canAsk = demo != nil
         var folder = demo == nil ? URL.applicationSupportDirectory.appending(path: "Porchlight") : .temporaryDirectory.appending(path: "Demo")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var values = URLResourceValues()
@@ -108,6 +117,7 @@ final class AppModel {
         lock = AppLock(folder: folder)
         askLimit = AskLimit(folder: folder)
         outage = OutageWatch(folder: folder)
+        areas = MapAreaStore(folder: folder)
         let heard = Heard()
         accounts = demo == nil
             ? AccountStore(
@@ -129,8 +139,6 @@ final class AppModel {
             }
         )
         self.location = location
-        daysLeft = Self.isTestFlight
-            ? PorchlightKit.daysLeft(build: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") : nil
         heard.model = self
         guard demo != nil else { return }
         stage = .ready
@@ -182,6 +190,15 @@ final class AppModel {
         scheduleSignal()
     }
 
+    /// Apple may not answer the first time.
+    private func readExpiry() {
+        guard daysLeft == nil else { return }
+        Task {
+            guard await Self.isTestFlight else { return }
+            daysLeft = PorchlightKit.daysLeft(build: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")
+        }
+    }
+
     private func loadAccount() {
         switch accounts.load() {
         case .ready(let account):
@@ -189,6 +206,7 @@ final class AppModel {
             myFigure = account.figure
             myCode = account.identity.id.code
             server = account.server.url
+            mapArea = areas.area(of: account.server) ?? .italy
             stage = account.isRegistered || !accounts.people.all.isEmpty ? .ready : .new
         case .new(let startsOver):
             stage = .new
@@ -221,14 +239,18 @@ final class AppModel {
         return level < 0 ? nil : UInt8((level * 100).rounded())
     }
 
-    /// Versions installed by Xcode carry a profile. Lanternkin is not on the App Store:
-    /// without a profile it can only come from TestFlight, where versions expire.
+    /// Versions installed by Xcode carry a profile. Those of the App Store and of TestFlight do not, and
+    /// only the second expire: Apple says which one this is. Without an answer nobody is told of an expiry.
     private static var isTestFlight: Bool {
-        #if targetEnvironment(simulator)
-        false
-        #else
-        Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") == nil
-        #endif
+        get async {
+            #if targetEnvironment(simulator)
+            false
+            #else
+            guard Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") == nil,
+                  case .verified(let purchase) = try? await AppTransaction.shared else { return false }
+            return purchase.environment == .sandbox
+            #endif
+        }
     }
 
     // MARK: Screens
@@ -250,17 +272,33 @@ final class AppModel {
         }
         endPauseIfOver()
         Task { await sendIfOld() }
+        askMapArea()
+        readExpiry()
+        knowsCanAsk = false
         startReading(asksOld: true)
+    }
+
+    /// Whoever runs the server can change it at any time.
+    private func askMapArea() {
+        guard case .ready(let account) = accounts.load() else { return }
+        askingArea?.cancel()
+        askingArea = Task {
+            guard let area = await MapArea.asked(of: account.server), !Task.isCancelled else { return }
+            if area != mapArea { mapArea = area }
+            areas.keep(area, of: account.server)
+        }
     }
 
     private func startReading(asksOld: Bool = false) {
         reading?.cancel()
         reading = Task { [weak self] in
             await self?.read()
+            await self?.learnCanAsk()
             if asksOld { await self?.askOldPositions() }
             while !Task.isCancelled {
                 try? await Task.sleep(for: self?.isWaitingForSomebody == true ? Self.readOftenEvery : Self.readEvery)
                 await self?.read()
+                await self?.learnCanAsk()
             }
         }
     }
@@ -414,6 +452,14 @@ final class AppModel {
 
     // MARK: Fresh positions
 
+    private func learnCanAsk() async {
+        guard !knowsCanAsk, !Task.isCancelled, let client else { return }
+        let phone = myCode
+        // It may be about a phone erased meanwhile.
+        guard let answer = await client.canAsk(), phone == myCode else { return }
+        (canAsk, knowsCanAsk) = (answer, true)
+    }
+
     func ask(_ id: DeviceID, isAlert: Bool) async {
         await ask([id], isAlert: isAlert, isAutomatic: false)
         // The answer can come in a few seconds.
@@ -516,9 +562,8 @@ final class AppModel {
             let phone = myCode
             do {
                 try await client.setWake(token, alerts: alerts)
-                canAsk = true
             } catch .notFound {
-                canAsk = false
+                // It cannot wake anybody: there is nothing to tell it.
             } catch where phone == myCode {
                 return
             } catch {
@@ -605,6 +650,9 @@ final class AppModel {
         lock.erase()
         outage.worked()
         askLimit.erase()
+        askingArea?.cancel()
+        areas.erase()
+        (canAsk, knowsCanAsk) = (false, false)
         // Stops the sensors, so before the end of a pause, which would start them.
         loadAccount()
         if location.state == .paused { location.pauseChanged(isPaused: false) }
@@ -633,6 +681,8 @@ final class AppModel {
     func scan(_ text: String, myName name: String) async throws(PairingProblem) -> Scanned {
         let result = try await pairing.scan(text, myName: name)
         loadAccount()
+        askMapArea()
+        knowsCanAsk = false
         // This phone may be new for the server.
         isWakeTokenSent = false
         Task { await sendWakeToken() }

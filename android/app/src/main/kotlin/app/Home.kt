@@ -95,7 +95,10 @@ fun Home(isOnScreen: Boolean) {
         if (server != null) {
             val buttons = with(LocalDensity.current) { (if (theme.isEye) 150.dp else 60.dp).roundToPx() }
             Box(if (isHidden) Modifier.clearAndSetSemantics {} else Modifier) {
-                FamilyMap(server, model.choices.isMapDetailed, pins, target, Covered(top + buttons, panelHeight + signHeight), eyes, model.tracker.compass, choose)
+                FamilyMap(
+                    server, model.mapArea, model.choices.isMapDetailed, pins, target, Covered(top + buttons, panelHeight + signHeight), eyes,
+                    model.tracker.compass, choose,
+                )
             }
             if (theme.isEye && !isHidden) {
                 EyeOverlay(pins, target.person, eyes, DpOffset(maxWidth / 2, eye), model.choices.eyeMoves, isOnScreen, showEveryone)

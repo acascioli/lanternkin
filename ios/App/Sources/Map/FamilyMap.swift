@@ -52,6 +52,7 @@ struct FamilyMap: UIViewRepresentable {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let server: URL
+    let area: MapArea
     let isDetailed: Bool
     let language: Language
     let pins: [Pin]
@@ -73,7 +74,7 @@ struct FamilyMap: UIViewRepresentable {
         // The style comes after the delegate, which otherwise would not hear that it is loaded.
         let map = SizedMap(frame: .zero, styleJSON: Self.emptyStyle)
         map.delegate = context.coordinator
-        map.styleJSON = Self.style(theme.map, server, language)
+        map.styleJSON = style
         map.automaticallyAdjustsContentInset = false
         map.logoView.isHidden = true
         // The credit is always written on the map, by the screen.
@@ -89,11 +90,11 @@ struct FamilyMap: UIViewRepresentable {
             map.maximumScreenBounds = MLNCoordinateBounds(
                 sw: CLLocationCoordinate2D(latitude: 41.838, longitude: 12.394), ne: CLLocationCoordinate2D(latitude: 41.967, longitude: 12.567)
             )
-            map.setCenter(CLLocationCoordinate2D(Demo.myPlace), zoomLevel: 13, animated: false)
-        } else {
-            map.setCenter(CLLocationCoordinate2D(latitude: 42.2, longitude: 12.6), zoomLevel: 4.6, animated: false)
         }
+        context.coordinator.start = start
+        context.coordinator.goToStart(map)
         context.coordinator.styleName = styleName
+        context.coordinator.area = area
         context.coordinator.eyes = eyes
         context.coordinator.compass = compass
         map.sizeChanged = { [weak coordinator = context.coordinator, unowned map] in coordinator?.sizeChanged(map) }
@@ -105,23 +106,29 @@ struct FamilyMap: UIViewRepresentable {
         let coordinator = context.coordinator
         coordinator.select = select
         coordinator.animates = !reduceMotion
-        if coordinator.styleName != styleName {
+        if coordinator.styleName != styleName || coordinator.area != area {
+            coordinator.area = area
+            coordinator.start = start
+            coordinator.goToStart(map)
             coordinator.styleName = styleName
-            map.styleJSON = Self.style(theme.map, server, language)
+            map.styleJSON = style
         }
         coordinator.showDetails(isDetailed, map.style)
         coordinator.show(pins, theme, on: map)
         coordinator.look(at: target, covered, on: map)
     }
 
+    /// Where the map opens, before there is anybody to look at.
+    private var start: (center: Place, zoom: Double) { server == Demo.map ? (Demo.myPlace, 13) : area.start }
+
     private static let emptyStyle = #"{"version":8,"sources":{},"layers":[]}"#
 
     private var styleName: String { theme.map + "." + language.rawValue }
 
-    private static func style(_ name: String, _ server: URL, _ language: Language) -> String {
-        guard let file = Bundle.main.url(forResource: name, withExtension: "json"), let text = try? String(contentsOf: file, encoding: .utf8)
-        else { return emptyStyle }
-        var styled = text.replacingOccurrences(of: "{server}", with: server.absoluteString)
+    private var style: String {
+        guard let file = Bundle.main.url(forResource: theme.map, withExtension: "json"),
+              let text = try? String(contentsOf: file, encoding: .utf8) else { return Self.emptyStyle }
+        var styled = area.written(in: text).replacingOccurrences(of: "{server}", with: server.absoluteString)
         // The map inside the app stops one level earlier.
         if server == Demo.map { styled = styled.replacingOccurrences(of: #""maxzoom":15"#, with: #""maxzoom":14"#) }
         // Names are chosen in this order: Italian, English, the one of the place. Streets and shops only have the last.
@@ -134,6 +141,8 @@ struct FamilyMap: UIViewRepresentable {
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate {
         var select: (DeviceID) -> Void = { _ in }
         var styleName = ""
+        var area = MapArea.italy
+        var start = MapArea.italy.start
         var animates = true
         weak var eyes: MapEyes?
         var compass: Compass?
@@ -147,6 +156,12 @@ struct FamilyMap: UIViewRepresentable {
         /// True until the map is moved by hand.
         private var isFollowing = true
         private var hasLooked = false
+
+        /// The server can say late where its map is. Whoever has nobody to look at would stay over another country.
+        func goToStart(_ map: MLNMapView) {
+            guard !hasLooked, isFollowing else { return }
+            map.setCenter(CLLocationCoordinate2D(start.center), zoomLevel: start.zoom, animated: false)
+        }
 
         func showDetails(_ wanted: Bool, _ style: MLNStyle?) {
             guard wanted != isDetailed else { return }
@@ -281,6 +296,7 @@ struct FamilyMap: UIViewRepresentable {
             applyDetails(style)
             drawAreas(style)
             // Before the style is there the map does not change its zoom.
+            goToStart(map)
             if isFollowing { move(map, animated: false) }
         }
 

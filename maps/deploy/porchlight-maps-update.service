@@ -2,6 +2,8 @@
 Description=Lanternkin map update
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=1d
+StartLimitBurst=5
 
 [Service]
 Type=oneshot
@@ -9,6 +11,9 @@ ExecStart=/opt/porchlight-maps/update-maps.sh
 # Only after a success. The server keeps the old file open until it restarts.
 ExecStartPost=+/usr/bin/systemctl restart porchlight-maps.service
 TimeoutStartSec=6h
+# The network may be back in a while.
+Restart=on-failure
+RestartSec=30min
 User=porchlight-maps
 Group=porchlight-maps
 StateDirectory=porchlight-maps
